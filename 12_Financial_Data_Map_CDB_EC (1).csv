@@ -1,0 +1,15 @@
+﻿Category,Business_Row_or_Component,CDB_Field,ATD_Field,ETC_Field,EAC_Field,VAR_Field
+Hours,Hours_4_CDB_wo_Contingency,CDB_Hours_wo_Cont,ATD_Hours,ETC_Hours,EAC_Hours,VAR_Hours
+Revenue,Revenue,CDB_Revenue,ATD_Revenue,ETC_Revenue,EAC_Revenue,VAR_Revenue
+Cost wo Contingency,Cost_4_CDB_wo_Contingency,CDB_Total_Cost_wo_Cont,ATD_Total_Cost,ETC_Total_Cost,EAC_Total_Cost,VAR_Total_Cost
+Cost wo Contingency Breakdown,Labor Costs,CDB_Labor_Cost,ATD_Labor_Cost,ETC_Labor_Cost,EAC_Labor_Cost,VAR_Labor_Cost
+Cost wo Contingency Breakdown,FP Sub-Contractor,CDB_FP_SubK_Cost,ATD_FP_SubK_Cost,ETC_FP_SubK_Cost,EAC_FP_SubK_Cost,VAR_FP_SubK_Cost
+"Cost wo Contingency Breakdown
+
+Important: bind by FULL row label within its table (EC vs IC). Do not use substring matching (e.g., 'Cost' must not match 'Contingency Cost').
+",Expenses - Billable,CDB_Expenses_Billable,ATD_Expenses_Billable,ETC_Expenses_Billable,EAC_Expenses_Billable,VAR_Expenses_Billable
+Cost wo Contingency Breakdown,Expenses - Rebillable,CDB_Expenses_Rebillable,ATD_Expenses_Rebillable,ETC_Expenses_Rebillable,EAC_Expenses_Rebillable,VAR_Expenses_Rebillable
+Cost wo Contingency Breakdown,Expenses - Non Billable,CDB_Expenses_NonBillable,ATD_Expenses_NonBillable,ETC_Expenses_NonBillable,EAC_Expenses_NonBillable,VAR_Expenses_NonBillable
+Cost wo Contingency Breakdown,Expenses - Other Costs,CDB_Expenses_OtherCosts,ATD_Expenses_OtherCosts,ETC_Expenses_OtherCosts,EAC_Expenses_OtherCosts,VAR_Expenses_OtherCosts
+Margin Amount,Margin amount excl. cont,CDB_Global_Margin_Amount,ATD_Global_Margin_Amount,ETC_Global_Margin_Amount,EAC_Global_Margin_Amount,VAR_Global_Margin_Amount
+Margin%,Margin % excl. cont,CDB_Global_Margin_Percentage,ATD_Global_Margin_Percentage,ETC_Global_Margin_Percentage,EAC_Global_Margin_Percentage,VAR_Global_Margin_Percentage

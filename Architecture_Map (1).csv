@@ -1,0 +1,18 @@
+﻿Back to Index
+""
+MSR AI Review Assistance - High-Level Architecture
+""
+"
+[ PM MSR PDF ]        [ MSR AI Review Assistance Workbook ]
+        |                           |
+        |                           +--> Core Governance Rules (01-16, 20, 21)
+        |                           +--> Normalization & Standardization (10, 11, 17)
+        |                           +--> Business Rules Engine (22_Business_Rules)
+        |                           +--> Output Definition (18_Output_Specification)
+        |                           +--> Instructions (100_Reviewer, 101_PM)
+        |
+        +----------> AI Engine (Prompt in 19_AI_Prompt_Template)
+                                |
+                                v
+                    [ Reviewer Output: RYG, Scorecard, Summary, Actions ]
+"

@@ -1,0 +1,10 @@
+﻿Back to Index,Rule / Instruction,Back to 00_Index
+Preprocessing,"Normalize all text before matching: lowercase, trim, collapse multiple spaces to one, replace all dash variants with a simple hyphen (-).",
+Columns and Headers,Treat columns and headers case-insensitively and ignore extra spaces.,
+Strict Table Handling,Read only from specified tables and columns. Do not infer from adjacent or similar columns. If a table is within a section read until the start of the following section to secure the completeness of the Table if break page occurs.,
+Previous Score/Status,"Do not read, quote, summarize or paraphrase content from 'Previous Score' or 'Previous Status' columns; they are out of scope.",
+Incomplete Tables,"If a table appears truncated or unparsable, respond: 'The [TABLE NAME] table appears incomplete in the provided extract. Please share the full table including all columns.'",
+Health Details Matching,"Required rows: Path to Green for Project Overall Status YELLOW or RED. Use exact match after normalization; if not found, apply controlled fuzzy matching and positional fallbacks.",
+Health Details Fallbacks,"If required Health rows not found in the main table, scan the entire document for lines starting with the label and a G/Y/R score and capture the associated comment.",
+Health Scoring Rules,"Read only 'Current Status' and 'Comments/Reason'. Treat 'N/A' as not rated. If any item is Yellow/Red without a comment, flag MSR completeness as Yellow.",
+Absence Handling,"If a required Health row is not present after all checks, state it is not present in the extract; do not assume it is unrated in the source.",

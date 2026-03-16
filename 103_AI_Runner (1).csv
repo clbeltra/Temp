@@ -1,0 +1,9 @@
+﻿Back to Index,Field,Value / Instructions
+,Project ID,Enter project ID.
+,Industry,DO NOT ENTER. Ignored. Industry is derived from OCC via Section 0 normalization/canonization and used as industry_for_rules.
+,Product / Offering,DO NOT ENTER. Ignored. Product matching is not used unless explicitly specified by rules; default is All Products per 22_Business_Rules.
+,PM Declared RYG,Optional PM rating (for comparison).
+,Key Financial Summary,One sentence summary following OH format.
+,Key Risks / Issues,Short bullets.
+,Notes for AI Reviewer,Additional context.
+,Generate Output File,The AI will produce a file with the full AI Review Assistance using the master prompt.

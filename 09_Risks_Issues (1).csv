@@ -1,0 +1,4 @@
+﻿Rule Name,Question / Rule,Governance Use,Back to Index
+Risk List,If risk list is empty then observation/reject required.,At least a minimal set of risks must be documented for realistic projects.,
+Issue List,Issues should not be empty if multiple Red/Yellow signals exist in other areas.,Inconsistency suggests incomplete reporting and triggers data quality concerns.,
+Path to Green,"If Project Status is Yellow/Red, is there a clear path to Green articulated?",Essential for action-oriented governance.,

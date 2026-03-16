@@ -1,0 +1,7 @@
+﻿KEY_ID_Number,Last Forecast Name,Last Forecast Date,PriorMonthATDHours,Cutoff
+"NOTE - This sheet preserves the legacy scorecard structure used for MSR compliance checks.
+
+Actual scorecard values are provided through the external Scorecard CSV input (KEY_ID_Number, LastForecastName, LastForecastDate, PriorMonthATDHours, Cutoff).
+
+The data rows below are intentionally left blank and this sheet is retained only to maintain structural compatibility with the MSR AI Assistance framework.",,,,
+400011111,MSR Forecast Jan2026,2026-02-02 14:02:22,107975,2026-02-27 00:00:00

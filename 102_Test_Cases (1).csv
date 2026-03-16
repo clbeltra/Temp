@@ -1,0 +1,6 @@
+﻿Back to Index,Test Case ID,Description,Input MSR Type,Expected Output Behavior
+,TC01,Basic completeness test,MSR with missing tables,Bot flags missing sections per completeness rules.
+,TC02,Oracle Health financial summary rule,Oracle Health MSR without one-sentence financial summary.,"Bot flags missing OH summary (hours, revenue, cost, margin, AR)."
+,TC03,Financial variance detection,MSR with cost overrun beyond allowed thresholds.,Bot sets Financial RYG = Red and explains variance.
+,TC04,Planning delay scenario,MSR with delayed milestones.,Bot reflects planning RYG impact and key schedule risks.
+,TC05,Product SR instability,MSR with high volume of open SRs or severe defects.,Bot highlights product stability risk.

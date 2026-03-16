@@ -1,0 +1,16 @@
+﻿Back to Index,Version,Date,Description,Updated by,Status,Approved by
+,v4.5.0.1,,"Baseline v4 with grouped tabs, ReadMe, AI prompt, business rules, test cases and architecture map.",Claudia Beltran,Approved,Claudia Beltran
+,v4.5.0.2,2026-02-10 00:00:00,Added explicit output scaffolds for Section 1 and Section 8 (EC+IC) to stabilize rendering. Populated ReadMe with test signature values.,Claudia Beltran,Approved,Claudia Beltran
+,,,,,,
+,,,,,,
+,,,,,,
+,,,,,,
+,,,,,,
+,,,,,,
+,,,,,,
+,,,,,,
+,v4.5.000,2026-03-15 00:00:00,"Surgical multi-MSR update: group by Project Number, select current + nearest prior MSR, add CK-08 to CK-13 comparison controls, allow concise trend note in 7.2, and strengthen Section 5 RCA Top 2 guidance.",OpenAI,,
+,v4.5.001,2026-03-15 00:00:00,"Safe architecture extension: added prior-comparison visibility in Section 1, strengthened nearest-prior trend guidance for 7.2, reinforced RCA Top-2 generation, cleaned duplicate CK-08 to CK-13 output rows, and defined derived trend/RCA helper variables.",OpenAI,,
+,v4.5.003,2026-03-15 00:00:00,"Surgical stability fix from v4.5.001 baseline: restored CK-08 to CK-13 in Section 2.2 printed scaffold, hardened CK-05 to use prime PM printed-status source order, and added tertiary RCA helper support with two-slot visible output only.",OpenAI,,
+,v4.5.004,2026-03-15 00:00:00,"Surgical fix from v4.5.003 baseline: redefined CK-08 to CK-13 to return PASS/FAIL/-- with current/prior-specific logic, linked CK-09 to the visible Section 7.1 EC+IC CDB matrix, and hardened Section 5 RCA selection to prefer distinct non-Other helper candidates before fallback.",OpenAI,,
+v4.5 GM.008,2026-03-15,Controlled repair from 003.5 baseline,"Kept 003.5 orchestrator as base; corrected CK-09 to EC CDB core + IC FP warning, simplified RCA to Tab 13-first Top 2, left Path to Green / Risk & Issues / Section 4.2 untouched.",,,

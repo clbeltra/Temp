@@ -1,0 +1,76 @@
+﻿Back to Index,MSR AI Reviewer Assistance Workbook - ReadMe,Unnamed: 2
+,,
+,This workbook defines the configuration for the MSR AI Reviewer Assistance,
+,"It centralizes governance rules, financial thresholds, RCA taxonomy, business rules, normalization logic, output structure, and user instructions into a single, controlled artifact",
+,,
+,## What is MSR AI Reviewer Assistance?,
+,,
+,MSR AI Review Assistance is an intelligent support capability that analyzes MSRs using the standard Oracle PMO/GRM rule framework,
+,"It does not replace the reviewer - it ensures that every rule, threshold, completeness check, financial validation and business rule is applied consistently, accurately and deterministically",
+,,
+,"It helps PMs, Reviewers, PMO and GRM by:",
+,- Applying the rulebook exactly as defined,
+,- Detecting missing or inconsistent information,
+,"- Ensuring financial logic, RYG criteria, RCA and business rules are evaluated uniformly",
+, - Producing a structured AI Review Assistance output using only MSR -->  workbook logic,
+,,
+,## Who is this for?,
+,- PMs: to maintain and evolve the global rule set,
+,- PMO/GRM/Dellivery Reviewers: to understand how ratings and outputs are derived,
+,- Project Managers: to know what the AI will check and why,
+,,
+,## How is the workbook structured?,
+,- 0. Prompt,
+,"- 1. Core Governance Rules: rating criteria, financial rules, RCA, AR risk",
+,- 2. Normalization & Standardization: how inputs are cleaned and validated,
+,- 3. Business Rules Engine: industry- and product-specific logic,
+,- 4. Output Definition: exact format and fields of the AI output,
+,- 5. Instructions for Human Users: guidance for PMs and Reviewers,
+,,
+,## How to use this workbook?,
+,- Use the Index sheet to navigate quickly to each component,
+,- Do not change structures without prior alignment with PMO/GRM,
+,- Update rules and thresholds only in the designated tabs,
+,- Treat this workbook as the single source of truth for MSR AI Review Assistance logic,
+,,
+,,
+,,
+,,
+,,
+Reviewer Metadata (USER-PROVIDED),,
+Field,Value (fill in before running),
+reviewer_name,Reviewer Name,Enter reviewer name
+reviewer_role,Role,Enter reviewer role
+reviewer_division,Division,Enter reviewer division
+reviewer_region,Region,Enter reviewer region
+review_date,2026-03-15 00:00:00,
+reviewer_email,reviewer.email@oracle.com,Enter reviewer email
+MSR AI Review Assistance - Operating Guidance,,
+Signature Output (auto),,
+signature_line,Reviewer Name (reviewer.email@oracle.com) | Role | Division | Region,
+signature_date_long,"Sunday, March 15, 2026",
+signature_block (2 lines),"Reviewer Name (reviewer.email@oracle.com) | Role | Division | Region
+Sunday, March 15, 2026",
+,,
+Mandatory session handling:,,
+- Start a NEW AI session for each MSR AI Review Assistance run.,,
+"- Do not reuse an existing conversation; it may cause cross-MSR contamination (industry selection, Section 1 formatting, and canonical leakage).",,
+- Use the following Launch Prompt: ,,
+"""I provide you three documents for the MSR AI Review Assistance:
+(1) the Excel workbook containing all parameters, thresholds, rules, and criteria for the AI Review Assessment,
+(2) one or more PM Monthly Review Reports (PDF or HTML),
+(3) a Scorecard CSV containing the 5 required fields (KEY_ID_Number, LastForecastName, LastForecastDate, PriorMonthATDHours, Cutoff).
+You must process each MSR independently and generate a complete Sections 1-7 output for each file.
+For each MSR:
+
+Use all three inputs together.
+Apply strictly every rule, threshold, and logic defined in the Excel workbook.
+Do not carry forward values, assumptions, or results from a previous MSR.
+Reset all extracted and derived fields before starting the next MSR.
+No assumptions or interpretations are allowed beyond what is explicitly included in the provided documents.""",,
+,,
+AI access:,,
+https://chat.oracle.com/,,
+,,
+Instructions link:,,
+https://oracle.sharepoint.com/:w:/r/sites/cs4ipm/Shared%20Documents/CS4I%20PMO-External/AI/MSR%20Risk%20Assessment%20Assistance/Pilot-Wave-01/v4.5/AI%20Prompt%20-%20MSR%20Review%20Instructions.docx?d=w48befd7a8db9470f99476b82c7d9625b&csf=1&web=1&e=tjqELd,,

@@ -1,0 +1,5 @@
+﻿Back to Index,Fields / Data,Question / Check,Governance Use,Back to 00_Index
+Contract Currency,Contract Currency,What is the Contract Currency? Is it documented and consistent with commercial agreements?,"Baseline for funding, invoicing and FX considerations.",
+Project vs Contract Currency,Project Currency; Contract Currency,"Is Project Currency the same as Contract Currency? If not, what happened at bid transition?","If different, highlight potential margin variation, especially for FP projects.",
+Total Funding and Remaining,Total Funding; Invoiced to Date; Remaining Funding,Is remaining funding consistent with financial performance and scope delivered?,"Detects over-billing, under-billing or misaligned budgets.",
+Billable Expenses,Billable expenses flag; expenses in financials,"Are billable expenses expected and, if so, are they reflected in project financials and invoicing?",Avoids under-recovery of expenses and incomplete profitability view.,

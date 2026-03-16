@@ -1,0 +1,16 @@
+﻿Canonical_Column,UI_Labels (examples),Named_Range,Aliases/Notes
+REFERENCE_NUMBER,Reference Number; Ref No; ID,rng_REFERENCE,Visible ID/text
+DATE_OPEN,Date Open; Opened On; Open Date,rng_DATE_OPEN,Date; keep raw if OCR unstable
+ORACLE_CONFIDENTIAL,Oracle Confidential,rng_CONF,Y/N
+CREATED_BY,Created By,rng_CREATED_BY,-
+SUMMARY,Summary; Title,rng_SUMMARY,-
+DESCRIPTION,Description,rng_DESC,-
+RESOLUTION_PLAN,Resolution Plan; Plan,rng_PLAN,-
+OWNER,Owner; Assignee,rng_OWNER,-
+PROBABILITY_PERCENT,Probability%; Probability; Prob %,rng_PROB_PCT,Numeric or “75%”
+IMPACT,Impact Description,rng_IMPACT,Text
+STATUS,Status; State,rng_STATUS,New/In progress/Closed
+RCA_CAUSE,RCA Cause; Root Cause; Cause,rng_RCA_CAUSE,Optional (Tab 13)
+RCA_SUBCAUSE,RCA Sub-Cause; Sub Cause; Subcause,rng_RCA_SUBCAUSE,Optional (Tab 13)
+IMPACT_STATEMENT,Impact Statement,rng_IMPACT_STMT,Optional (“scope/schedule/cost/quality/value”)
+HELPER_VALID_ROW,--,rng_HELPER,Derived in Section 0; not a MSR column; 1 if row has key fields else 0.

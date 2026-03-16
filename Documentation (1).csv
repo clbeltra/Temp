@@ -1,0 +1,15 @@
+﻿Back to Index
+""
+Documentation - How to export and share
+""
+"This workbook can be documented and shared using the following artifacts:
+- ReadMe: high-level overview (sheet 'ReadMe').
+- Prompt: AI engine instructions (sheet '19_AI_Prompt_Template' and file MSR_AI_Risk_Assessment_Prompt_v4.md).
+- Index: detailed mapping of each tab and its purpose (sheet '00_Index').
+- Architecture Map: visual flow of inputs, rules, and outputs (sheet 'Architecture_Map').
+- Test Cases: sample scenarios for validation (sheet '102_Test_Cases')."
+""
+"You can export this documentation as PDF or HTML from Excel/Word by:
+1. Copying the key sections from ReadMe, Architecture_Map, and Documentation into a Word document.
+2. Saving that document as PDF for sharing with leadership or delivery teams.
+3. Using the markdown prompt file (.md) for technical repositories or AI configuration."

@@ -1,0 +1,4 @@
+﻿Back to Index,Fields / Data,Question / Check,Governance Use,Back to 00_Index
+Project Identity,Project Number; Project Name; Customer Name; Project Classification Level (PCL),"Is the PCL correct relative to scope, complexity, revenue and risk? Any proposal for adjustment?","PCL influences governance expectations, reviewer attention and acceptable PM accreditation level.",
+Contract Type,Project Type (FP/TM); PSRS / PFM configuration,Is the Contract Type correctly set as Fixed Price (FP) or Time & Material (TM) and consistent with PSRS/finance systems?,"Drives which financial rules, margin behaviour and risk thresholds apply.",
+Owning Cost Centre,Owning Cost Centre; Owning Business Unit,"Does the Owning Cost Centre correctly reflect industry, region and delivery organisation?","Used to derive industry, region and product line for portfolio segmentation and risk patterns.",

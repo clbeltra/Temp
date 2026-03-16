@@ -1,0 +1,13 @@
+﻿Canonical_Header,Optional_Aliases
+INVOICE_NUMBER,invoice number; invoice #; inv number; document number
+INVOICE_DATE,invoice date; bill date; posting date
+INVOICE_AMOUNT,invoice amount
+TAX_AMOUNT,tax amount
+TOTAL_INVOICE_AMOUNT,total invoice amount
+LAST_PAYMENT_DATE,last payment date; last paid
+TOTAL_PAYMENT_AMOUNT,total payment amount; total paid
+OUTSTANDING_AMOUNT,outstanding amount; outstanding balance; open amount; open balance; remaining balance; unpaid amount; open receivable; outstanding receivable
+REFERENCE_INVOICE_NUMBER,reference invoice number; reference number; reference inv; reference invoice; reference; ref invoice; ref inv; inv reference; invoice reference
+AGING_DAYS,aging (days); aging days; age (days); age; days outstanding; days past due; past due days; overdue days
+ACTIONS,actions
+EXPECTED_CLOSE_DATE,expected close date; promise date; expected payment date

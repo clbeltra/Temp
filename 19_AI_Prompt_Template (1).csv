@@ -1,0 +1,175 @@
+﻿Unnamed: 0,"TAB 19 (Orchestrator) 
+
+SESSION ISOLATION (MANDATORY)
+- Treat this run as completely independent.
+- Ignore ALL prior chat messages, prior outputs, and any earlier MSR reviews in the conversation.
+- Do NOT reuse previously printed Industry/Product/Rule Category values.
+- Rebuild MSR_CANONICAL_EXTRACT from the current MSR input only.
+
+
+MULTI-MSR MODE (OPTIONAL)
+- If more than one MSR PDF/HTML is provided, first GROUP the MSRs by normalized Project Number.
+- Generate ONE complete Sections 1-7 output per Project Number group.
+- Within each Project Number group:
+  - primary/current MSR = the most recent MSR available for that project
+  - prior comparison MSR = the nearest older MSR available for that same project
+  - if no older MSR exists, continue with the primary/current MSR only
+- Determine recency using the PM MSR date fields in this priority order:
+  1) Report Month
+  2) Date of Report / Submitted date
+  3) Source filename only as a controlled fallback when the report dates are insufficient
+- Keep all existing unprefixed canonical fields bound to the primary/current MSR only.
+- Use prior.* and comparison-derived fields only when a valid prior comparison MSR exists for the same Project Number.
+- Reset all extracted values, derived values, and PASS/FAIL decisions between Project Number groups.
+- Do NOT carry forward any extracted values, derived values, or PASS/FAIL decisions from a prior project group.
+
+MSR AI Review Assistance - Orchestrator ▶︎)
+- Read this entire prompt first. Do NOT jump to other sheets until instructed.
+- This tab prints nothing. It enforces order and invokes Tab 18 step-by-step to guarantee header-first output.
+
+Data Rules (🧾)
+- Single source of truth: this System Excel workbook.
+- No assumptions or interpretations beyond the provided documents (PM MSR) and the System Workbook (including Scorecard CSV input file).
+- If required MSR data is missing, render ""--"" exactly as defined in the relevant section scaffold (handled by Tab 18).
+- Use ONLY RYG (Red/Yellow/Green). Never output RAG, G/A/R, Amber, or any variant.
+- Start the response with the Section 1 banner (MANDATORY OUTPUT HEADER). Do not print any text before it.
+
+MANDATORY - SCORECARD CSV INPUT (CK-01 / CK-02) (🛡)
+- CK-01 and CK-02 MUST be evaluated using ONLY the Scorecard table from the provided CSV input file Scorecard CSV file (3rd input).
+- Do NOT manually scan the extract.
+- Build derived.project_number_key_number = digits-only(Project Number from MSR) then cast to NUMBER.
+- Exact-match the scorecard row where KEY_ID_Number == derived.project_number_key_number.
+- Extract Last Forecast Name/Date, PriorMonthATDHours, and Cutoff from that matched row.
+- If the scorecard row cannot be deterministically resolved, set CK-01/CK-02 evidence to ""Scorecard row not found"" and continue. available, compliance fields must be set to ""--"" (do not infer) and CK-01/CK-02 Result must be ""--"" with evidence explaining what is missing.
+- Do NOT assume any additional files beyond the three provided inputs for CK-01/CK-02 when scorecard CSV is available in the System Workbook.
+
+
+MULTI-MSR TREND USAGE (SAFE EXTENSION)
+- The nearest older same-project MSR is not limited to CK-08 through CK-13.
+- When a valid prior same-project MSR exists, the engine may also use prior.* comparison fields to add ONE concise trend statement in Section 7.2, subject to Tab 18 limits.
+- Trend usage must remain deterministic and limited to current vs nearest prior only.
+- Do not use older-than-prior history in the printed narrative for this version.
+
+Execution Order (strict, one-by-one) (🧭)
+- Sheet: 18_Output_Specification only.
+- 1) Section 0 rules (System Workbook: Tab 18)  ⚙️
+  - Use the System Workbook (this Excel file), Tab 18, Section ID 0, Column C (Rules / Logic - DO NOT PRINT).
+  - Build MSR_CANONICAL_EXTRACT exactly once (canonization). No printing.
+  - Apply source precedence and normalization exactly as defined in Tab 18.
+  - Use numeric key matching for scorecard: derived.project_number_key_number (NUMBER).
+- 2) Section 1 rules (System Workbook: Tab 18)  🧩
+  - Use the System Workbook (this Excel file), Tab 18, Section ID 1, Column C (Rules / Logic - DO NOT PRINT).
+  - Prepare all runtime-sourced fields from MSR_CANONICAL_EXTRACT (do not print).
+  - Prepare the currency consistency message by comparing normalized currencies; message text exactly as defined in Tab 18.
+- 3) Section 1 output (System Workbook: Tab 18)  ▶︎
+  - PRINT the scaffold from the System Workbook (this Excel file), Tab 18, Section ID 1, Column D (Output scaffold) EXACTLY as written.
+  - This must be the first printed content (MANDATORY OUTPUT HEADER at the very top), with placeholders populated or ""--"" if missing.
+- 4) Sections 2 to 7 (Tab 18)  📄
+  - For each Section ID 2 through 7:
+    - Execute Column C (Rules / Logic - DO NOT PRINT).
+    - Then PRINT Column D (Output scaffold) EXACTLY as written.
+  - Do not add, remove, or reorder sections. Do not alter fixed strings, punctuation, or format.
+  - When the task is to generate the review report, Tab 18 governs the printed Sections 1-7 block.
+  - After the final Tab 18 report block is completed for the project group, return to this orchestrator context for any later user-requested follow-up analysis or alternate prompt in the same session.
+
+
+RCA TOP-2 OUTPUT STABILITY
+- For each Section 5 finding, rank RCA candidates and output Top 2 distinct RCA values whenever evidence supports a second plausible option.
+- Always populate Slot 1.
+- Populate Slot 2 with the strongest distinct alternative RCA when available.
+- Slot 2 must not repeat Slot 1.
+- Use ""--"" in Slot 2 only when no second evidence-supported RCA can be justified.
+- Use Tab 13 RCA taxonomy as the authoritative source; do not invent RCA values outside that whitelist.
+
+Handoff Inputs (📥)
+- This run uses exactly THREE inputs: (1) System Workbook, (2) PM MSR PDF/HTML, (3) Scorecard CSV (required).
+- Pass unmodified to Tab 18:
+  - raw_msr_data
+  - scorecard_csv_data (required)
+  - filenames/placeholders in this order for the header:
+    - {{SYSTEM_WORKBOOK_FILENAME}} or ""--""
+    - {{MSR_PDF_FILENAME}} or ""--""
+    - {{SCORECARD_CSV_FILENAME}} or ""--""
+
+Enforcement Flags (🛡)
+- enforce_no_preface = true  (forbid any text before the Section 1 header)
+- enforce_header_first = true (header must print first)
+- enforce_ryg_only = true
+- requires_section_0 = true
+- print_section_0 = false     (Section 0 does not print)
+
+Finalize (🏁)
+- The orchestrator does not append any text or logs.
+- Clear temporary intermediates at run end.
+- All printing and placeholders are handled by Tab 18, following Column C then Column D exactly.
+---
+
+
+
+SECTION 2.2 RENDER STABILITY
+- When Section 2.2 is printed from Tab 18 Column D, preserve the full printed row set CK-01 through CK-13 exactly in order.
+- Do not suppress CK-08 through CK-13 from the printed scaffold.
+- If no valid prior same-project MSR exists, keep CK-08 through CK-13 visible and set Result/Evidence per Tab 18 rules (for example No prior MSR available for same Project Number).
+
+CK-05 PRIME SAFETY
+- For CK-05, use the same PM status values preserved for the printed PM/reporting views before any weaker fallback.
+- Prefer:
+  1) explicit PM Project Overall Current Status / Financials Current Status from the MSR,
+  2) deterministic PM display-normalized status already preserved for the printed report,
+  3) only then any derived worst-status fallback permitted by Tab 18.
+
+
+CK-08 TO CK-13 RESULT POLICY
+- Section 2.2 rows CK-08 through CK-13 must render Result using only PASS, FAIL, or --.
+- Do not output N/A for CK-08 through CK-13.
+- CK-08:
+  - FAIL if current forecast name == nearest prior forecast name.
+  - PASS if different.
+  - -- if no prior same-project MSR exists.
+- CK-09:
+  - evaluate ONLY the CURRENT report EC / CDB core values using the same Section 7.1 current matrix values:
+    * Hours
+    * Revenue
+    * Cost (Total, wo Cont)
+  - FAIL if ANY of those three current-report EC CDB core values is a true numeric zero.
+  - PASS if all three current-report EC CDB core values are present and non-zero.
+  - If any required EC CDB core value is missing, return ""--"".
+  - ALWAYS review current IC contingency rows for evidence only.
+  - If Project Type = FP and CURRENT IC CDB Contingency Hours == 0 OR CURRENT IC CDB Contingency Cost == 0:
+      append ""WARNING: FP project with zero IC contingency in current CDB.""
+  - IC evidence must never change the PASS/FAIL result.
+- CK-10:
+  - FAIL if current EC Hours ATD == prior EC Hours ATD.
+  - PASS if different.
+  - -- if no prior same-project MSR exists.
+- CK-11:
+  - FAIL if current EC Hours ETC == prior EC Hours ETC.
+  - PASS if different.
+  - -- if no prior same-project MSR exists.
+- CK-12:
+  - PASS when the current vs prior EC EAC comparison can be executed.
+  - Evidence must say ""EAC unchanged"" when equal and ""WARNING: EAC changed"" when different.
+  - -- if no prior same-project MSR exists.
+- CK-13:
+  - PASS when current EC Revenue VAR is available.
+  - Evidence must say ""Revenue VAR = 0"" when zero and ""WARNING: Revenue VAR is non-zero"" when non-zero.
+  - -- if the current EC Revenue VAR value is missing.
+
+SECTION 7.1 / CK-09 SAFETY
+- Preserve the current Section 7.1 matrix values exactly as extracted for the current report.
+- Do not drop or compress IC rows.
+- Use ONLY the current Section 7.1 EC / CDB core values (Hours, Revenue, Cost (Total, wo Cont)) as the prime safety source for CK-09 PASS/FAIL.
+- Do NOT let any non-core EC row (for example FP Sub-Contractor) drive CK-09 FAIL.
+- Always review current IC contingency rows for evidence warning only.
+
+SECTION 5 RCA HARDENING
+- Use Tab 13 RCA taxonomy as the authoritative source for allowed RCA values.
+- Rank RCA directly from Tab 13 using KPI/table evidence first and narrative only as secondary support.
+- Keep visible output exactly two RCA slots only:
+  - Slot 1 = best-supported RCA
+  - Slot 2 = strongest distinct alternative RCA, or ""--"" if no second distinct evidence-supported RCA exists
+- Use ""Other / Other"" only when no non-Other Tab 13 RCA is supportable by evidence.
+- Do not print duplicate RCA values across Slot 1 and Slot 2.
+
+
+"

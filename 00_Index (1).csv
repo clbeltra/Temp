@@ -1,0 +1,53 @@
+﻿INDEX,Group,Sheet Name,Description
+,Reference,ReadMe,Workbook overview and purpose of each component.
+,Reference,00_Index,Index of tabs (navigation for users).
+,1. Core Governance Rules,01_Project_Information,Checklist and governance rules for core project identity and PCL.
+,1. Core Governance Rules,02_Funding,"Contract currency, funding envelope, billable expenses and currency consistency rules."
+,1. Core Governance Rules,03_Planning,"Project dates, milestones, planning status and schedule RYG criteria."
+,1. Core Governance Rules,04_Resourcing,"Resourcing status, staffing gaps and resourcing RYG rules."
+,1. Core Governance Rules,05_Product,"Product fit, stability, defects and technical risk criteria."
+,1. Core Governance Rules,06_Relationships,"Customer, partner, team satisfaction and outcome management RYG rules."
+,1. Core Governance Rules,07_Contract,"Contracting terms, WAR, change orders and contractual risk rules."
+,1. Core Governance Rules,08_Change_Management,"Organisational change management responsibilities, plans and risk criteria."
+,1. Core Governance Rules,09_Risks_Issues,Risk and issue checklist integration and RCA link.
+,2. Normalization & Standardization,10_Governance_Framework,"PM accreditation, project framework, communications, MPP and governance items."
+,2. Normalization & Standardization,11_GSOP_Checklist,"Bid Transition, RBC, MoM and supporting document checks."
+,1. Core Governance Rules,12_Financial_Performance,"Financial performance, margin variance, consolidation and tracking rules."
+,1. Core Governance Rules,12_Fin_Rules,Financial rules catalog (FR‑01…FR‑12 and related finance consistency/diagnostic rules) with definitions used to govern financial evaluation logic.
+,Engine / Mapping,12_Financial_Data_Map_CDB.EC,Financial mapping for EC (Excluding Contingency): CDB/ATD/ETC/EAC/VAR field mapping.
+,Engine / Mapping,12_Financial_Data_Map_CDB.IC,Financial mapping for IC (Including Contingency): CDB/ATD/ETC/EAC/VAR field mapping.
+,1. Core Governance Rules,13_RCA_Root_Causes,"Root Cause categories and sub-causes mapping (Bid, Client, PM, Tech, Resourcing, External, Other)."
+,Engine,14_RYG_Criteria,"Red/Yellow/Green PM criteria by category (Financials, Planning, Resource, Product, Relationships, Contract, OCM, Overall)."
+,Engine,15_Reviewer_RYG,"Reviewer RYG criteria for execution, performance and compliance risk."
+,1. Core Governance Rules,16_Checklist_Full,Flattened MSR AI Review Assistance checklist with mapping to sheets.
+,Engine,17_Normalization_Rules,"Pre-processing, normalization, strict table handling and health matching logic."
+,4. Output Definition (Engine),18_Output_Specification,"Definition of outputs: Completeness RYG, MSR Status Summary, Reviewer Rating and justifications."
+,0. Prompt,19_AI_Prompt_Template,In-sheet version of the enterprise AI prompt tying all logic together.
+,Engine,20_AR_Risk_Rules,AR risk rules and thresholds for AI Review Assistance.
+,Engine,21_AR_Validation_Model,Conceptual AR consolidation metrics and logic for AI Review Assistance.
+,3. Business Rules Engine (Engine),22_Business_Rules,Industry- and product-specific business rules and overrides for AI MSR AI Review Assistance.
+,Engine / Embedded Compliance,MSR_Scorecard_Compliance,
+,Engine / Mapping,MSR_AR_Table_Map,Canonical AR table header/alias mapping used for strict AR extraction.
+,Engine / Mapping,09_Risks_Issues_Table_Map,Canonical Risks/Issues table header/alias mapping (includes HELPER_VALID_ROW usage).
+,Engine / Mapping,MSR_FULL_FIELD_MAP,"Master extraction map (section anchors, labels, aliases, variables, boundaries) used to build the canonical extract."
+,5. Instructions for Human Users,100_Reviewer_Instructions,Guidance for Reviewers on interpreting and validating outputs.
+,5. Instructions for Human Users,101_PM_Instructions,Guidance for PMs on how to prepare MSRs for completeness/consistency.
+,5. Instructions for Human Users,102_Test_Cases,Sample MSR scenarios and expected AI behavior for validation.
+,5. Instructions for Human Users,103_AI_Runner,Manual runner/test harness to test AI evaluation inputs and configuration behavior.
+,Reference,Architecture_Map,"High-level architecture view of inputs, rule sets, AI engine, and outputs."
+,Reference,Documentation,Guidance for exporting/sharing documentation.
+,Reference,Changelog,Version history and change descriptions.
+,Reference / Lab,LAB_Notes,Experimental drafting/testing space for new rules before formalization.
+,,,
+,,,
+,,,
+,,,
+,,,
+,,,
+,,,
+,,,
+,,,
+,,,
+GOVERNANCE PARAMETERS (monthly update),,,
+Parameter Name,Value,Description,
+MSR_Forecast_Min_Approval_Date,2026-01-30 00:00:00,Minimum allowed Last Approved MSR Forecast Date for CK-01 (update monthly),

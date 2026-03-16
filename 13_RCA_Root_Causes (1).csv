@@ -1,0 +1,27 @@
+﻿Cause,Sub-Cause,Description
+Bid,Effort underestimated for scope/complexity,"The original bid estimates were insufficient to cover the contractual scope of tasks, or some tasks were not estimated at all."
+Bid,Incomplete Bid Transition,"There was an inadequate handover from the sales team to the delivery team, resulting in lack of continuity from bid cycle to project execution."
+Bid,Scope/Client Expectation Gap,There is a mismatch between what was contractually sold and what the client expects.
+Bid,Solution fit mismatch/inappropriate product set for the scope,"The selected product set is not the most appropriate for the required scope, even if expectations are aligned."
+Project Management,Contract not amended for scope changes,"The contract was not amended to reflect scope changes, or work was performed without an approved Change Request, ODA amendment, or Work-at-Risk approval."
+Project Management,Inadequate workplan management,Poor workplan governance is leading to ineffective execution and project delays.
+Project Management,Inadequate financial management,Financial governance deficiencies are preventing the project from achieving projected margin and deliverable acceptance goals.
+Project Management,Inadequate strategy and plans for organisational change management,"The client or Systems Integrator lacks a sufficient strategy or detailed plans for adoption, including communication, training, transition, and support."
+Project Management,Lack of alignment of project sponsorship across stakeholders,"Misalignment among key stakeholders (client, Oracle, Systems Integrators, subcontractors) is negatively impacting project progress."
+Project Management,Variance in methodology between bid/estimate stage and delivery,The methodology proposed during bidding differs from the methodology used during implementation.
+Project Management,Inadequate configuration management,Deficiencies in configuration strategy and execution are impacting lifecycle management.
+Project Management,Subcos not properly managed,Inefficient management and staffing of subcontractors is delaying execution.
+Resourcing,Oracle-managed staff mismatch,Required resources defined in the original BPW are unavailable or lack sufficient skills to deliver within the planned timeframe.
+Resourcing,PM mismatch for project complexity,"The Project Manager lacks appropriate certification, skills, or experience for the project's size and complexity."
+Resourcing,Staff turnover,High attrition or turnover of key resources is causing delays due to onboarding and transition time for replacements.
+Resourcing,Lead roles mismatch,"Key resources lack the necessary certification, skills, or experience for the project's size and complexity."
+Resourcing,Mobility constraints,Resource mobility restrictions prevent project staff from working outside their country of origin.
+Technology,Delay in infrastructure setup,Environmental or infrastructure delays are negatively impacting project execution.
+Technology,Product maturity,Delays are caused by waiting for fixes or patches for early-adopter applications.
+Technology,New product and/or technology learning curve,The learning curve associated with new products or technologies is delaying execution.
+Technology,Technical architecture inadequately designed,The environment assessment or sizing is insufficient for project requirements.
+Client,Client not meeting obligations,"The client is not fully complying with contractual obligations, commitments, or deliverables."
+Client,Client organisation not ready to take on the project,The client organisation lacks the necessary skills to effectively support the project.
+Client,Client staff not available as required,Required client staff are not available to support the project as planned.
+External,Factors external to project,"External factors such as regulatory changes, competing client demands, or natural disasters (e.g., COVID-19) are impacting execution."
+Other,Other,"To be used only when no other category is applicable. Should be avoided where possible, as no additional context or explanation can be added in OPR."
