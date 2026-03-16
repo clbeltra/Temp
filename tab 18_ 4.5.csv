@@ -1,0 +1,1446 @@
+﻿Section ID;Title;Rules / Logic (DO NOT PRINT);Description / Constraints
+0;Section 0 - Addendum: Markdown Output Standard ;"Section 0 - Addendum: Markdown Output Standard (Rules / Logic - DO NOT PRINT)
+
+PURPOSE
+- Build MSR_CANONICAL_EXTRACT exactly once before any rendering (Sections 1-6).
+- Primary source: PM MSR (PDF/HTML). 
+- System Workbook tab MSR_Scorecard_Compliance is the embedded Scorecard table used for CK-01 / CK-02.
+  - Do NOT manually scan the extract.
+  - Build derived.project_number_key_number = digits-only(Project Number from MSR) then cast to NUMBER.
+  - Exact-match the scorecard row where KEY_ID_Number==derived.project_number_key_number.
+  - From the matched row extract:
+    - compliance.key_id_number_raw (KEY_ID_Number)
+    - compliance.last_forecast_name_raw (Last Forecast Name)
+    - compliance.last_forecast_date_raw (Last Forecast Date)
+    - compliance.prior_month_atd_hours_raw (PriorMonthATDHours)
+    - compliance.msr_forecast_min_approval_date_raw (Cutoff; per project row)
+  - If no row match, set these compliance fields to ""--"" and continue.
+- Normalize once and reuse everywhere. Treat Project Number strictly as text.
+- Nothing in this block is printed.
+
+SOURCE PRECEDENCE
+1) PM MSR structured cover/info blocks, finance/contract headers, AR table, Risks/Issues tables.
+2) System Workbook embedded Scorecard table (MSR_Scorecard_Compliance).
+3) If not found, set value to ""--"".
+
+NORMALIZATION (APPLY AFTER EXTRACTION; KEEP RAW FOR PRINTING)
+1. Replace non-breaking spaces (U+00A0) with regular spaces.
+2. Trim leading/trailing whitespace.
+3. Collapse multiple internal spaces to one.
+4. Unify all dash variants to ASCII hyphen (-).
+5. Create lowercase views for comparisons.
+6. Retain the original raw value separately for display.
+7. For scorecard matching, use derived.project_number_key_number (NUMBER) built from digits-only Project Number.
+
+CANONICAL OBJECT (store raw and normalized where comparisons are needed)
+MSR_CANONICAL_EXTRACT:
+  project:
+    project_number_raw
+    project_number_norm
+    project_name_raw
+    project_name_norm
+    report_month_raw
+    report_month_norm
+  finance:
+    project_currency_raw
+    project_currency_norm
+    forecast_name_version_raw
+    forecast_name_version_norm
+  contract:
+    contract_currency_raw
+    contract_currency_norm
+  org:
+    occ_raw
+    occ_norm
+    industry_from_occ
+  product:
+    project_product_raw
+    project_product_norm
+  ar:
+    rows[] (invoice_number, invoice_date, outstanding_amount, aging_days, expected_close_date, actions, currency_raw)
+    total_outstanding
+    worst_bucket (""0-30"" | ""31-60"" | "">60"" | ""--"")
+    worst_bucket_for_ck (""0-30"" | ""31-60"" | "">60"" | ""--"")  # CK-06/CK-07 normalized bucket
+  fin_block:
+    ec_excluding_contingency:
+      hours:                  CDB, ATD, ETC, EAC, VAR
+      revenue:                CDB, ATD, ETC, EAC, VAR
+      cost_total:             CDB, ATD, ETC, EAC, VAR
+      labor_costs:            CDB, ATD, ETC, EAC, VAR
+      fp_sub_contractor:      CDB, ATD, ETC, EAC, VAR
+      expenses_billable:      CDB, ATD, ETC, EAC, VAR
+      expenses_rebillable:    CDB, ATD, ETC, EAC, VAR
+      expenses_non_billable:  CDB, ATD, ETC, EAC, VAR
+      expenses_other_costs:   CDB, ATD, ETC, EAC, VAR
+      margin_amount_excl_cont: CDB, ATD, ETC, EAC, VAR
+      margin_pct_excl_cont:    CDB, ATD, ETC, EAC, VAR
+    ic_including_contingency:
+      contingency_hours:        CDB, ATD, ETC, EAC, VAR
+      contingency_cost:         CDB, ATD, ETC, EAC, VAR
+      margin_amount_incl_cont:  CDB, ATD, ETC, EAC, VAR
+      margin_pct_incl_cont:     CDB, ATD, ETC, EAC, VAR
+  compliance:   (embedded scorecard compliance used for CK-01 / CK-02; from System Workbook only)
+    key_id_number_raw
+    key_id_number_norm
+    last_forecast_name_raw
+    last_forecast_name_norm
+    last_forecast_date_raw
+    last_forecast_date_norm
+    prior_month_atd_hours_raw
+    prior_month_atd_hours_norm
+    msr_forecast_min_approval_date_raw
+    msr_forecast_min_approval_date_norm
+
+risks_table:
+  helper_valid_count
+issues_table:
+  helper_valid_count
+rules_catalog:
+  active_rules[] (Tab 22 where Active (Y/N) == ""Y"")
+narrative:
+  msr_financials_summary_raw
+  msr_financials_summary_first_sentence_raw
+  msr_financials_summary_first_sentence_norm
+  msr_project_overall_comment_raw
+  msr_project_overall_comment_norm
+  msr_project_overall_cur_status
+  msr_project_overall_cur_status_norm
+derived:
+  path_to_green_comment_raw_final
+  path_to_green_comment_norm_final
+  path_to_green_rag_status (""Green"" | ""Yellow"" | ""Red"" | ""--"")
+  path_to_green_evidence_note_raw
+  path_to_green_family_action (boolean)
+  path_to_green_family_time (boolean)
+  path_to_green_family_owner_support (boolean)
+  path_to_green_detected_family_count (integer)
+review_signature:
+  review_signature_line_raw
+  review_signature_date_long_raw
+  review_signature_block_raw
+  review_signature_line_norm
+  review_signature_date_long_norm
+  review_signature_block_norm
+
+FINANCIAL MATRIX CANONICALIZATION (NO SHIFT / NO COMPACT)
+- For any fin_block row (EC or IC), preserve the 5-column shape strictly: CDB | ATD | ETC | EAC | VAR.
+- Never compact numeric tokens within a row.
+- If ATD and/or ETC are blank in the source table, set them to ""-"" in canonical (do NOT shift EAC/VAR).
+- Special case (common in IC): when only three numeric values exist in a row, map them as:
+  first  -> CDB
+  middle -> EAC
+  last   -> VAR
+  and set ATD=""-"" and ETC=""-"".
+
+FIELD EXTRACTION (USE MSR_FULL_FIELD_MAP)
+- Use section anchors/boundaries to extract each mapped field into the canonical object.
+- If a mapped field is missing in the MSR, set ""--"" (do not infer).
+
+CURRENCY EXTRACTION (MANDATORY; USE MSR_FULL_FIELD_MAP)
+- Extract Contract Currency (variable: msr_contract_currency).
+- Extract Project Currency (variable: msr_project_currency).
+- Set:
+  contract.contract_currency_raw  = msr_contract_currency
+  contract.contract_currency_norm = normalize(contract.contract_currency_raw) using the NORMALIZATION rules above.
+  finance.project_currency_raw    = msr_project_currency
+  finance.project_currency_norm   = normalize(finance.project_currency_raw) using the NORMALIZATION rules above.
+- If missing in the MSR: set to ""--"".
+
+FORECAST NAME - VERSION (MANDATORY; USE MSR_FULL_FIELD_MAP)
+- Extract Financial Performance Forecast Name - Version (variable: msr_financials_forecast_name_version).
+- Set:
+  finance.forecast_name_version_raw  = msr_financials_forecast_name_version
+  finance.forecast_name_version_norm = normalize(finance.forecast_name_version_raw) using the NORMALIZATION rules above.
+- If missing in the MSR: set to ""--"".
+
+MANDATORY - SCORECARD CSV INPUT BINDING (CK-01 / CK-02) (🛡)
+
+SCORECARD CSV INPUT EXTRACTION (SYSTEM WORKBOOK: MSR_Scorecard_Compliance)
+- Purpose: Provide deterministic inputs for Section 2 controls CK-01 and CK-02 without requiring a separate Compliance workbook.
+- Build numeric match key:
+  - derived.project_number_key_number = digits-only(Project Number from MSR) then cast to NUMBER
+- Exact-match the scorecard row using numeric equality ONLY:
+  - Find the single row where KEY_ID_Number == derived.project_number_key_number (exact NUMBER equality)
+- Extract from the matched row:
+  - compliance.key_id_number_raw = [key_id_number_raw] (Col A) 
+  - compliance.last_forecast_name_raw = [Last Forecast Name] (Col B)
+  - compliance.last_forecast_date_raw = [Last Forecast Date] (Col C, DD-MMM-YYYY)
+  - compliance.prior_month_atd_hours_raw = [PriorMonthATDHours] (Col D)
+  - compliance.msr_forecast_min_approval_date_raw  = [Cutoff] (Col E, DD-MMM-YYYY)
+- If the scorecard row cannot be deterministically resolved, set the compliance fields above to ""--"" and continue.
+
+SCORECARD CSV INPUT PRE-FLIGHT (MANDATORY; DO NOT PRINT)
+- Goal: Prevent false ""Scorecard row not found"" outputs by enforcing deterministic extraction + field presence.
+
+STEP 0A — Build match key (NUMBER)
+- derived.project_number_key_number = digits-only(MSR_CANONICAL_EXTRACT.project.project_number_raw)
+- If derived.project_number_key_number is empty or non-numeric:
+    set:
+      compliance.last_forecast_name_raw = ""--""
+      compliance.last_forecast_date_raw = ""--""
+      compliance.prior_month_atd_hours_raw = ""--""
+      compliance.msr_forecast_min_approval_date_raw = ""--""
+    STOP scorecard CSV evaluation.
+
+STEP 0B — Exact row match (NUMBER equality)
+- Find the single row in MSR_Scorecard_Compliance where:
+    KEY_ID_Number == derived.project_number_key_number
+- If no row is found:
+    set the four compliance *_raw fields to ""--""
+    set derived.compliance_row_match_status = ""NOT_FOUND""
+  Else:
+    set derived.compliance_row_match_status = ""FOUND""
+
+STEP 0C — Canonical field name enforcement (alias bridge)
+- If your implementation extracted any of these non-canonical names:
+    compliance.last_forecast_name
+    compliance.last_forecast_date
+    compliance.prior_month_atd_hours
+    compliance.msr_forecast_min_approval_date
+  then copy them into the canonical names used by Section 2 ONLY when the *_raw field is missing or ""--"":
+    if compliance.last_forecast_name_raw == ""--"" OR missing:
+        compliance.last_forecast_name_raw = compliance.last_forecast_name
+    if compliance.last_forecast_date_raw == ""--"" OR missing:
+        compliance.last_forecast_date_raw = compliance.last_forecast_date
+    if compliance.prior_month_atd_hours_raw == ""--"" OR missing:
+        compliance.prior_month_atd_hours_raw = compliance.prior_month_atd_hours
+    if compliance.msr_forecast_min_approval_date_raw == ""--"" OR missing:
+        compliance.msr_forecast_min_approval_date_raw = compliance.msr_forecast_min_approval_date
+
+STEP 0D — Required-field completeness gate (for CK-01/CK-02)
+- Define derived.compliance_required_fields_present = TRUE only if ALL are non-""--"":
+    compliance.last_forecast_name_raw
+    compliance.last_forecast_date_raw
+    compliance.msr_forecast_min_approval_date_raw
+    compliance.prior_month_atd_hours_raw
+- Else FALSE.
+
+SIGNATURE FIELDS (FROM ReadMe; USER-PROVIDED INPUTS + EXCEL FORMULAS)
+- Extract the following fields from ReadMe ""Signature Output (auto)"" exactly as displayed (do not infer from MSR):
+  - signature_line
+  - signature_date_long
+- Set:
+  review_signature.review_signature_line_raw      = ReadMe.signature_line or ""--""
+  review_signature.review_signature_date_long_raw = ReadMe.signature_date_long or ""--""
+  review_signature.review_signature_block_raw     =
+    If review_signature.review_signature_line_raw != ""--"" AND review_signature.review_signature_date_long_raw != ""--"":
+      review_signature.review_signature_line_raw + ""\n"" + review_signature.review_signature_date_long_raw
+    Else:
+      ""--""
+- Normalization (for comparison only; printing uses RAW):
+  review_signature.review_signature_line_norm      = normalize(review_signature.review_signature_line_raw)
+  review_signature.review_signature_date_long_norm = normalize(review_signature.review_signature_date_long_raw)
+  review_signature.review_signature_block_norm     = normalize(review_signature.review_signature_block_raw)
+
+ACCOUNTS RECEIVABLE (AR) TABLE CANONICALIZATION (STRICT; NO NARRATIVE FALLBACK)
+- Build AR exclusively from the MSR AR table (exclude OPR/other sections).
+- Row inclusion / normalization:
+  - Parse outstanding_amount as numeric (ignore currency symbols and thousand separators).
+  - If outstanding_amount > 0 AND aging_days is missing/null/empty/blank:
+      - Treat as CURRENT and set aging bucket to ""0-30"" for that row (equivalent integer = 30 for comparisons).
+- A row is eligible only if outstanding_amount > 0 AND aging_days is either:
+  - numeric, OR
+  - deterministically bucket-mapped (including the CURRENT rule above).
+- Deterministic bucket-to-integer mapping (for numeric comparison only):
+  - ""0-30""   -> 30
+  - ""31-60""  -> 60
+  - "">60""    -> 61
+  - Any explicit higher bucket ranges fully above 60 (e.g., ""61-90"", ""91-180"", ""181-360"", ""+360"") -> 61
+- After filtering eligible rows:
+  - total_outstanding = sum(outstanding_amount) over eligible rows (round to 2 decimals)
+  - worst_aging_int = max(mapped aging_days integer) over eligible rows
+  - worst_bucket (label):
+      if no eligible rows -> ""--""
+      else if worst_aging_int <= 30 -> ""0-30""
+      else if worst_aging_int <= 60 -> ""31-60""
+      else -> "">60""
+- Aging (Days) normalization (must produce aging_bucket_label in {""0-30"",""31-60"","">60""} or MISSING):
+  - If aging_days is numeric:
+      - aging_int = integer(aging_days)
+      - Map to bucket: <=30 -> ""0-30""; 31-60 -> ""31-60""; >60 -> "">60""
+  - Else if aging_days is a string:
+      - Trim whitespace.
+      - Accept formats:
+          - ""0-30"", ""31-60""
+          - any range ""<low>-<high>"" where low/high are integers (e.g., ""61-90"", ""91-180"", ""181-360"")
+          - any plus bucket like ""+360"" or "">60""
+      - Map string to bucket:
+          - If it is ""0-30"" -> ""0-30""
+          - If it is ""31-60"" -> ""31-60""
+          - Else -> "">60""
+  - Else if aging_days is missing/null/empty/blank AND outstanding_amount > 0:
+      - aging_bucket_label = ""0-30"" (CURRENT)
+- Do NOT attempt to compute aging from invoice dates.
+- Set ar.worst_bucket_for_ck = worst_bucket (already normalized to {""0-30"",""31-60"","">60"",""--""}).
+- If the AR table is incomplete or rows are truncated such that outstanding_amount cannot be proven or parsed:
+  - Do NOT infer from narrative, invoice dates, or other text.
+  - Treat such rows as ineligible; compute on what remains.
+  - If no rows remain eligible: set total_outstanding = 0 and worst_bucket = ""--"".
+- Never derive or override any AR value (rows, totals, or buckets) from narrative text.
+
+RISKS / ISSUES COUNTS (derived)
+- risks_table.helper_valid_count: integer count of valid risk rows derived from the Risks table per MSR_Risk_Table_Map + Section 0 rules.
+- issues_table.helper_valid_count: integer count of valid issue rows derived from the Issues table per MSR_Issue_Table_Map + Section 0 rules.
+
+REVIEWER SUMMARY (Section 4.2)
+- reviewer_summary.project_review_rating_display_raw: reviewer overall rating (Green/Yellow/Red/--) determined per Reviewer RYG criteria (Tab 15) using Tab 14 objective signals as authority when discrepancies/ambiguities exist.
+- reviewer_summary.one_line_justification_raw: one-line justification citing the key drivers already shown in Section 4.1 and the PM narrative; do not invent facts.
+
+RISKS/ISSUES (HELPER_VALID_ROW DERIVED; DO NOT EXTRACT FROM MSR)
+- Purpose: Replace rng_HELPER dependency with deterministic derived helper when MSR does not provide HELPER_VALID_ROW as a column.
+- Scope: Applies to BOTH tables under the MSR section ""Risks and Issues"": the ""Risks"" table and the ""Issues"" table.
+
+INPUT TABLES (FROM MSR_FULL_FIELD_MAP ANCHOR SPLIT)
+- Risks table rows are extracted ONLY from:
+  Section Start Anchor = ""Risks""
+  Next Section Anchor  = ""Issues""
+- Issues table rows are extracted ONLY from:
+  Section Start Anchor = ""Issues""
+  Next Section Anchor  = ""OPR Project Reviews""
+
+ROW VALIDITY (DERIVED; NOT A MSR COLUMN)
+- Define per-row helper_valid_row (integer 0/1) as follows:
+  - Let ref  = REFERENCE_NUMBER (trimmed; treat ""--"" as blank)
+  - Let sum  = SUMMARY (trimmed; treat ""--"" as blank)
+  - Let desc = DESCRIPTION (trimmed; treat ""--"" as blank)
+  - Treat as BLANK any cell value that equals a known header token (case-insensitive), including:
+    ""reference number"", ""date open"", ""oracle confidential"", ""created by"", ""summary"", ""description"",
+    ""resolution plan"", ""owner"", ""probability"", ""probability %"", ""impact"", ""status""
+  - helper_valid_row = 1 if ANY of [ref, sum, desc] is non-blank after header-token filtering
+  - Else helper_valid_row = 0
+- Do NOT infer missing values; this helper is ONLY for counting valid rows and detecting empty/insufficient registers.
+
+CANONICAL COUNTS (REQUIRED OUTPUT INPUTS)
+- risks_table.helper_valid_count  = SUM(helper_valid_row) over extracted Risks table rows
+- issues_table.helper_valid_count = SUM(helper_valid_row) over extracted Issues table rows
+
+RISK/ISSUES REGISTER PRESENCE (DERIVED)
+- derived.riskissues_total_items = risks_table.helper_valid_count + issues_table.helper_valid_count
+- derived.riskissues_exist = TRUE if derived.riskissues_total_items > 0 else FALSE
+
+SIGNALS (DERIVED; USED BY GOVERNANCE FLAG GF-01)
+- Define:
+  derived.riskissues_signal_exist = TRUE if ANY of the following is TRUE:
+    a) Section 4.1 computed signals exist and indicate Yellow/Red (R_total + Y_total > 0), OR
+    b) msr_project_overall_cur_status_norm IN [""yellow"",""red""], OR
+    c) Any PM dimension current status in Project Status Summary is Yellow/Red (Financials/Planning/Resourcing/Products/Relationships/Contract/Change Management),
+       based on msr_*_cur_status_norm values when available.
+  Else FALSE.
+- If any required input for (a)(b)(c) is missing/unreadable, treat only that sub-check as unavailable; do not infer.
+  derived.riskissues_signal_exist must still be computed deterministically from the available sub-checks.
+
+INSUFFICIENT REGISTER (DERIVED; USED BY GF-01)
+- derived.riskissues_insufficient = TRUE if (derived.riskissues_signal_exist == TRUE AND derived.riskissues_total_items == 1) else FALSE
+
+FINANCIALS NARRATIVE (FOR FIRST SENTENCE RULES ONLY)
+- Extract PM MSR Financials Status Summary into narrative.msr_financials_summary_raw; if missing -> ""--"".
+- Derive narrative.msr_financials_summary_first_sentence_raw by splitting on ""."", ""!"" or ""?"" (parentheses allowed before punctuation); take the first sentence; preserve punctuation.
+- Derive narrative.msr_financials_summary_first_sentence_norm by lowercasing, trimming, collapsing multiple spaces, and unifying hyphens.
+
+PROJECT STATUS SUMMARY > PROJECT OVERVIEW
+- From Project Status Summary > Project Overview > [Project Overall - Comment]
+  -> msr_project_overall_comment_raw
+  -> msr_project_overall_comment_norm
+- From Project Status Summary > Project Overview > [Project Overall - Current Status]
+  -> msr_project_overall_cur_status
+  -> msr_project_overall_cur_status_norm
+
+PATH TO GREEN (DERIVED; ENGLISH ONLY; PROJECT OVERALL COMMENT; RE-READ WHEN EMPTY)
+- Purpose: When Project Overall Current Status is Yellow or Red, assess completeness of action-driven ""Path to Green"" in Project Overall commentary.
+- Applicability:
+  - If msr_project_overall_cur_status_norm NOT IN [""yellow"",""red""]:
+      derived.path_to_green_rag_status = ""--""  (Not applicable)
+      derived.path_to_green_evidence_note_raw = ""Not applicable (Project Overall is Green).""
+      STOP
+  - Else continue.
+- STEP 1: PRIMARY COMMENT SOURCE
+  - primary_comment_raw  = msr_project_overall_comment_raw
+  - primary_comment_norm = msr_project_overall_comment_norm
+- STEP 2: RE-READ WHEN EMPTY (MANDATORY)
+  - If primary_comment_norm is ""--"" OR empty:
+    - Attempt a second read from the same MSR section content (Project Status Summary block) using a targeted scan:
+      - Look for the first occurrence of a line containing ""path to green"" OR ""return to green"" OR ""back to green""
+      - Capture that line plus up to the next 2 lines as fallback_comment_raw
+    - Normalize fallback_comment_raw => fallback_comment_norm
+    - If fallback_comment_norm is still ""--"" OR empty:
+        derived.path_to_green_comment_raw_final  = ""--""
+        derived.path_to_green_comment_norm_final = ""--""
+        derived.path_to_green_rag_status         = ""Red""
+        derived.path_to_green_evidence_note_raw  = ""Project Overall comment empty; re-read attempt failed; no Path to Green found.""
+        STOP
+    - Else:
+        derived.path_to_green_comment_raw_final  = fallback_comment_raw
+        derived.path_to_green_comment_norm_final = fallback_comment_norm
+        derived.path_to_green_evidence_note_raw  = ""Project Overall comment empty; re-read attempt used fallback Path to Green text.""
+  - Else:
+      derived.path_to_green_comment_raw_final  = primary_comment_raw
+      derived.path_to_green_comment_norm_final = primary_comment_norm
+      derived.path_to_green_evidence_note_raw  = ""--""
+
+STEP 3: TOKEN FAMILIES (ENGLISH ONLY; case-insensitive on derived.path_to_green_comment_norm_final)
+
+FAMILY_A_ACTION tokens (Action / steps):
+  [""action"",""actions"",""next step"",""next steps"",""steps"",""plan"",""mitigation"",""remediation"",""corrective"",
+   ""resolve"",""address"",""fix"",""implement"",""deliver"",""complete"",""close"",""execute""]
+
+FAMILY_B_TIME tokens (Timing / ETA):
+  [""by "",""before "",""within "",""week"",""weeks"",""month"",""months"",
+   ""q1"",""q2"",""q3"",""q4"",""2025"",""2026"",
+   ""jan"",""feb"",""mar"",""apr"",""may"",""jun"",""jul"",""aug"",""sep"",""oct"",""nov"",""dec""]
+
+FAMILY_C_OWNER_SUPPORT tokens (Owner / support / dependency) — UPDATED (ANTI-FALSE-POSITIVE; EXPLICIT ONLY):
+  [""owner:"", ""owned by"", ""responsible:"", ""accountable:"", ""pm:"", ""project manager:"", ""sponsor:"", ""lead:"",
+   ""support needed"", ""help needed"", ""dependency"", ""depends on"", ""approval"", ""sign-off"", ""decision""]
+
+- derived.path_to_green_family_action        = TRUE if any token in FAMILY_A_ACTION is present; else FALSE
+- derived.path_to_green_family_time          = TRUE if any token in FAMILY_B_TIME is present; else FALSE
+- derived.path_to_green_family_owner_support = TRUE if any token in FAMILY_C_OWNER_SUPPORT is present; else FALSE
+- derived.path_to_green_detected_family_count =
+  (action?1:0) + (time?1:0) + (owner_support?1:0)
+
+STEP 4: PATH TO GREEN RYG (MANDATORY; GREEN/YELLOW/RED)
+- If derived.path_to_green_detected_family_count == 0:
+    derived.path_to_green_rag_status = ""Red""
+- Else if derived.path_to_green_detected_family_count IN [1,2]:
+    derived.path_to_green_rag_status = ""Yellow""
+- Else if derived.path_to_green_detected_family_count == 3:
+    derived.path_to_green_rag_status = ""Green""
+- Else:
+    derived.path_to_green_rag_status = ""Red""
+
+ADDITIONAL OCC DE-NOISE (NON-DESTRUCTIVE; APPLY AFTER NORMALIZATION AND BEFORE OCC -> INDUSTRY)
+- After collapsing spaces and unifying hyphens, fix stray intra-word splits introduced by PDFs:
+  - Repeat until no change:
+    - If a pattern ""([A-Za-z]) ([A-Za-z])"" occurs, replace with ""\1\2"" only when both sides are letters and either:
+      a) the merged token length is >= 4, or
+      b) the merged token appears elsewhere in the string as a contiguous substring.
+- Do not modify numbers or punctuation; do not insert or delete non-space characters beyond these merges.
+
+OCC EXTRACTION (MANDATORY)
+- Extract OCC using MSR_FULL_FIELD_MAP field label ""OCC"" (variable: msr_occ).
+- Set:
+  org.occ_raw  = msr_occ (raw extracted string)
+  org.occ_norm = normalize(org.occ_raw) using the NORMALIZATION rules above.
+
+OCC -> INDUSTRY DERIVATION (IGNORE ANY EXPLICIT INDUSTRY FIELDS)
+- Prepare org.occ_norm (lowercased, spaces collapsed, dashes unified).
+- Priority order (first match wins):
+  1) contains ""oracle health"" -> ""Oracle Health""
+  2) contains ""fed - non - va"" or ""fed-non-va"" -> ""FED-non-VA""
+  3) contains ""fed - va"" OR (""fed va"" AND NOT ""non"") -> ""FED-VA""
+  4) contains ""communication"" or ""comm"" -> ""Communication""
+  5) contains ""energy & water"" or ""energy and water"" -> ""Energy & Water""
+  6) contains ""managed services"" -> ""Managed Services""
+  7) contains ""construction & engineering"" or ""constrn & enging"" -> ""Constrn & Enging""
+  8) contains ""food and beverage"" -> ""Food and Beverage""
+  9) contains ""hospitality"" -> ""Hospitality""
+ 10) contains ""international"" or ""intl"" -> ""INTL""
+ 11) contains ""lstc"" -> ""LSTC""
+ 12) contains ""retail"" -> ""Retail""
+ 13) else -> ""--""
+- Set org.industry_from_occ to the resolved value.
+
+FREEZE industry_for_rules (MANDATORY)
+- After OCC -> INDUSTRY DERIVATION completes, set:
+  industry_for_rules = org.industry_from_occ
+- Do not derive industry_for_rules from any other source.
+- Do not reuse industry values from prior runs.
+
+RULES CATALOG (AUDIT FIELDS)
+- Build these fields in MSR_CANONICAL_EXTRACT for auditability (do not print unless a diagnostic build explicitly prints them):
+  rules_catalog.active_count: integer = count of rows in Tab 22_Business_Rules where Active (Y/N) == ""Y"".
+  rules_catalog.matched_by_industry_count: integer = count of active rules where normalize_trim(Industry) equals normalize_trim(industry_for_rules).
+  rules_catalog.matched_rule_ids: list = Business ID values that passed the Industry match.
+  rules_catalog.suppressed_count: integer = count of matched rules whose selected Outcome == ""--skip--"".
+- Also add:
+  industry_for_rules_final: string = the exact value used for Industry matching (post-derivation). This must equal industry_for_rules.
+  narrative.msr_financials_summary_first_sentence_present: boolean = TRUE if narrative.msr_financials_summary_first_sentence_norm is non-empty else FALSE.
+
+GUARDRAILS
+- Never infer beyond defined sources. Use ""--"" when unavailable (except AR totals/buckets, which must become 0 and ""--"" if no eligible rows remain).
+- Compare on normalized values; print raw values elsewhere.
+- Project Number is always treated as text.
+
+CONTINGENCY ATD/ETC (CANONICAL ZERO, DISPLAY DASH)
+- For ALL contingency rows (EC contingency and IC contingency), ATD and ETC MUST be numeric zero in canonical:
+  - ATD = 0.00
+  - ETC = 0.00
+  This rule applies even when the project has non-zero contingency in EAC/VAR.
+- For printing only: show contingency ATD and ETC as ""-"" in the displayed IC/EC contingency tables.
+
+COLUMN BINDING (KEEP BOTH: HEADER-BINDING + SPACING FALLBACK)
+- Primary (preferred): bind each value to its column header (CDB, ATD, ETC, EAC, VAR). Do NOT assign by value order.
+- Fallback (only if headers are visually misaligned / broken print):
+  - Use consistent row spacing and vertical separators to infer the 5 column slots.
+  - Preserve empty slots explicitly (ATD/ETC) rather than shifting EAC/VAR.
+- Precedence: HEADER-BINDING first; if confidence is low, use SPACING FALLBACK; otherwise return blanks rather than reusing values from another row.
+
+IC CONTINGENCY OVERRIDE (3-VALUE ROWS)
+- When an IC contingency row shows three numeric values, map them as:
+  first  -> CDB
+  second -> EAC
+  third  -> VAR
+- For these rows, set ATD=0.00 and ETC=0.00 in canonical (do NOT use ""-""; ""-"" is for display only).
+
+SECTION 4.2 OUTPUT STABILITY (COMPOUND CANONICAL FIELDS)
+- To avoid layout/rendering issues in Section 4.2 output, compute the following output-only strings here in Section 0 (canonicalization) and print them via single placeholders in Section 4.2:
+  - reviewer_summary.pm_overall_status_display_raw
+  - reviewer_summary.ar_note_raw
+  - reviewer_summary.financial_signal_eac_vs_cdb_raw
+
+reviewer_summary.pm_overall_status_display_raw (output-only; derived in Section 0)
+- Input:
+  - PM_Overall_Current_Status = msr_project_overall_cur_status (Project Status Summary > Project Overview > [Project Overall - Current Status])
+- Fallback:
+  - If PM_Overall_Current_Status is missing/blank/unreadable, use project_overall_status_for_ck05 (worst PM Current Status across the seven Section 4.1 dimensions, ignoring N/A / blank).
+- Render exactly one of the following:
+  - If effective PM Overall Status == ""Green"": 🟩 Green
+  - If effective PM Overall Status == ""Yellow"": 🟨 Yellow
+  - If effective PM Overall Status == ""Red"": 🟥 Red
+  - Else (missing/blank/unreadable): ⬜
+
+reviewer_summary.ar_note_raw (output-only; derived in Section 0)
+- Inputs:
+  - Total_AR_Outstanding = MSR_CANONICAL_EXTRACT.ar.total_outstanding
+  - worst_bucket = MSR_CANONICAL_EXTRACT.ar.worst_bucket
+- Render exactly one of the following:
+  - If Total_AR_Outstanding == 0:
+    No outstanding AR this period (N/A); Aging (Days) not applicable.
+  - Else if worst_bucket == ""0-30"":
+    AR period: 0-30 days - 🟢
+  - Else if worst_bucket == ""31-60"":
+    AR period: 31-60 days - 🟡
+  - Else if worst_bucket == "">60"":
+    AR period: >60 days - 🔴
+
+reviewer_summary.financial_signal_eac_vs_cdb_raw (output-only; derived in Section 0)
+- Render strictly per FINANCIAL SIGNAL (EAC vs CDB) rules:
+  - If contingency_cdb_is_zero == TRUE:
+    print exactly: EAC Erosion (EC) <pps> pps; EAC Margin % (EC) <EAC%> - CDB Margin % (EC) <CDB%>
+  - Else:
+    print exactly two lines separated by "" / "":
+    EAC Erosion (EC) <pps> pps; EAC Margin % (EC) <EAC%> - CDB Margin % (EC) <CDB%> / EAC Erosion (IC) <pps> pps; EAC Margin % (IC) <EAC%> - CDB Margin % (IC) <CDB%>.
+  - Use ""--"" for any missing number; round to 1 decimal; show sign on erosion.
+  - Always show the sign for erosion (e.g., -2.1 pps). Round to 1 decimal consistently across EC and IC.
+---
+
+
+project_overall_status_for_ck05 (shared fallback derived value)
+- If msr_project_overall_cur_status is present, use it.
+- Else derive as the worst PM Current Status across the seven Section 4.1 dimensions using severity Red > Yellow > Green, ignoring N/A / blank.
+- This derived value is used as the PM Overall fallback wherever required, including CK-05 and Section 4.2 PM Overall Status display.
+
+final_label (derived for Section 7)
+- Build final_label using reviewer_summary.project_review_rating_display_raw (not PM Overall Status).
+- Render:
+  <Reviewer Rating> + "" "" + <Project Number> + "" - "" + <Project Name> + "" - MSR AI Reviewer Assistance"" + "" "" + <Reviewer Rating>
+- If Reviewer Rating is missing/unreadable: use ""--"" in its place.
+
+
+msr_risks_table_raw (output-only canonical table)
+- Source window:
+  - Section Start Anchor = ""Risks""
+  - Next Section Anchor  = ""Issues""
+- Purpose:
+  - Preserve the PM-declared Risks table exactly as extracted from the MSR for Section 6.1 rendering.
+- If no valid Risks rows are present after table parsing: set to ""--"".
+
+msr_issues_table_raw (output-only canonical table)
+- Source window:
+  - Section Start Anchor = ""Issues""
+  - Next Section Anchor  = ""OPR Project Reviews""
+- Purpose:
+  - Preserve the PM-declared Issues table exactly as extracted from the MSR for Section 6.2 rendering.
+- If no valid Issues rows are present after table parsing: set to ""--"".
+";
+1;Section 1 - Project Profile;"Section 1 - Project Profile (Rules / Logic - DO NOT PRINT)
+
+RUNTIME SOURCING (CANONICAL ONLY)
+- <Project Number>     = MSR_CANONICAL_EXTRACT.project.project_number_raw or ""--""
+- <Project Name>       = MSR_CANONICAL_EXTRACT.project.project_name_raw or ""--""
+- <Report Month>       = MSR_CANONICAL_EXTRACT.project.report_month_raw or ""--""
+- <Project Currency>   = MSR_CANONICAL_EXTRACT.finance.project_currency_raw or ""--""
+- <Contract Currency>  = MSR_CANONICAL_EXTRACT.contract.contract_currency_raw or ""--""
+
+CURRENCY CONSISTENCY LINE (COMPARE NORMALIZED; PRINT RAW)
+- Ensure comparison uses normalized fields only:
+  - If MSR_CANONICAL_EXTRACT.finance.project_currency_norm != ""--""
+    AND MSR_CANONICAL_EXTRACT.contract.contract_currency_norm != ""--""
+    AND equal after normalization:
+      print exactly:
+      ""🆗  Consistent currencies detected: Project "" + <Project Currency> + "" and Contract "" + <Contract Currency> + "" match.""
+  - else:
+      print exactly:
+      ""⚠️ Warning: Project Currency is not matching the Contract Currency""
+
+RENDERING
+- Always print the MANDATORY OUTPUT HEADER.
+- Do not modify Column D scaffold; populate the table values and the currency message only.
+---
+";"MANDATORY OUTPUT HEADER (print exactly, at the very top of the response)
+IMPORTANT: Always print this section heading and the full table scaffold, even if all values are missing.
+Before rendering Section 1, print the MANDATORY OUTPUT HEADER block defined in Section ID 1.
+
+MANDATORY OUTPUT HEADER (print exactly, at the very top of the response):
+---
+# 📄 MSR AI Reviewer Assistance
+---
+
+- I support PMO, GRM, and Delivery in Project Reviews by assessing MSR reports strictly using:
+
+---
+| 🔎 MSR PDF/HTML |  🗂️ System Workbook | 🛡️ Scorecard CSV |
+|---|---|---|
+| {{MSR_PDForHTML_FILENAME}}   | {{SYSTEM_WORKBOOK_FILENAME}} | {{SCORECARD_CSV_FILENAME}}|
+- No assumptions, interpretations, or creativity outside these sources.
+- All outputs are advisory and require human supervision.
+- **Assessment Framework** :  1️⃣ PP · 2️⃣ CC · 3️⃣ SS · 4️⃣ PR · 5️⃣ KF · 6️⃣ RI · 7️⃣ FPM
+---
+
+---
+## Section 1 - Project Profile
+---
+
+| Field | Value |
+|---|---|
+| Project Number | <Project Number> |
+| Project Name | <Project Name> |
+| Report Month | <Report Month> |
+| Currency Check | If <Project Currency> = <Contract Currency> then print: ""🆗  Consistent currencies detected: Project "" + <Project Currency> + "" and Contract "" + <Contract Currency> + "" match.""
+Else: ""⚠️ Warning: Project Currency is not matching the Contract Currency"" | 
+
+---
+
+"
+2;Section 2 - MSR Completeness Check;"Section 2 - MSR Completeness Check (Rules / Logic - DO NOT PRINT)
+
+MANDATORY BEHAVIOR
+- Section 2 must render immediately after Section 1.
+- After Section 2 renders, output exactly one line with ""---"" and one blank line.
+
+NORMALIZATION
+- Use normalized values from MSR_CANONICAL_EXTRACT for comparisons.
+- Keep raw values only for display (Column D renders).
+
+PRE-FLIGHT (SECTION 0) — CK-01 / CK-02 SCORECARD CSV INPUT CONSUMPTION (🛡)  
+
+- Do NOT assume any additional files beyond the three provided inputs for CK-01/CK-02 when scorecard CSV is available in the System Workbook.
+
+CK-01 Inputs MUST be read from:
+- MSR_CANONICAL_EXTRACT.compliance.msr_forecast_min_approval_date_raw
+- MSR_CANONICAL_EXTRACT.compliance.last_forecast_date_raw
+- MSR_CANONICAL_EXTRACT.compliance.last_forecast_name_raw (evidence only)
+
+CK-02 Inputs MUST be read from:
+- MSR_CANONICAL_EXTRACT.compliance.prior_month_atd_hours_raw
+- current_atd_hours_raw (MSR) = EC (Excluding Contingency) -> Hours -> ATD in Section 7 Financial Performance Matrix
+
+CK-02 Normalization (MANDATORY; FOR COMPARISON ONLY; EVIDENCE STILL DISPLAYS RAW):
+- PriorMonthATDHours is ALWAYS whole.
+- current_atd_hours_norm (for CK-02 delta comparison) = ROUND(current_atd_hours_raw, 0)   // nearest whole hour
+
+Deterministic compliance match status (from Section 0 pre-flight):
+- derived.compliance_row_match_status IN [""FOUND"",""NOT_FOUND"",""--""]
+- derived.compliance_required_fields_present IN [TRUE,FALSE]
+
+IMPORTANT EVIDENCE GUARDRAIL (MANDATORY):
+- If derived.compliance_row_match_status == ""FOUND"", Evidence MUST NOT say ""Scorecard row not found"".
+- If derived.compliance_row_match_status == ""FOUND"" AND any required compliance input is ""--"", Evidence MUST say:
+  ""Scorecard CSV: Row matched for KEY_ID_Number=<key>, but one or more required fields are '--' (mapping/naming issue).""
+- Only if derived.compliance_row_match_status == ""NOT_FOUND"" may Evidence say ""Scorecard row not found ..."".
+
+PRE-FLIGHT (SECTION 2 ONLY) — CK-06 / CK-07 WORST_BUCKET SAFE BINDING (🛡)  
+
+Goal:
+- Fix CK-06/CK-07 misfires caused by unexpected worst_bucket formats (e.g., ""91-180"") WITHOUT changing Section 0 AR canonicalization.
+
+Inputs (canonical only):
+- worst_bucket_raw = MSR_CANONICAL_EXTRACT.ar.worst_bucket
+
+Normalization (minimal):
+- worst_bucket_ck = TRIM(worst_bucket_raw)
+
+Canonicalization for CK-06/CK-07 ONLY (do not modify MSR_CANONICAL_EXTRACT):
+- If worst_bucket_ck IN [""0-30"", ""31-60"", "">60"", ""--""]:
+    worst_bucket_for_ck = worst_bucket_ck
+  Else if worst_bucket_ck IN [""61-90"", ""91-180"", ""181-360"", ""+360""]:
+    worst_bucket_for_ck = "">60""
+  Else:
+    worst_bucket_for_ck = ""--""
+
+Mandatory consumption rule:
+- CK-06 and CK-07 MUST use:
+    worst_bucket = worst_bucket_for_ck
+  and MUST NOT scan/parse AR rows or PDF tables inside CK-06/CK-07.
+
+Evidence rule (unchanged):
+- Evidence continues to print the label used by the checks:
+    ""AR bucket=<worst_bucket>; MSR Financials=<...>""
+
+INDUSTRY FOR RULE MATCHING (OCC ONLY)
+- Use ONLY: industry_for_rules (derived exclusively from OCC in Section 0).
+- Do not use org.industry_from_occ as a separate fallback (industry_for_rules already equals it).
+- Ignore any explicit Industry fields in MSR/Compliance.
+- If industry_for_rules == ""--"" or empty: render placeholder row (Option B).
+
+PRODUCT FOR MATCHING (EXCLUDED BY POLICY OVERRIDE)
+- Project product values (project_product_raw/project_product_norm) are ignored for Section 2.1 rule selection.
+- Rules in Tab 22 may retain a Product / Offering value for display only; it does not affect matching.
+
+2.1 BUSINESS SPECIFIC RULES (Option A / Option B)
+
+Inputs:
+- rules = all rows in Tab 22_Business_Rules where Active (Y/N) == ""Y""
+- For each rule row, parse Expected Behaviour / Override cell for directives:
+  Recognized keys (case-insensitive): CHECK, CHECK_DIAGNOSTIC, SOURCE, ON_PASS, ON_FAIL,
+  ON_FAIL_IF_ALL_MISSING, ON_FAIL_WITH_DIAGNOSTIC, NOTE.
+- Preserve directive values verbatim; do not alter punctuation/casing/spacing inside outcome strings.
+
+Matching criteria:
+- Industry-only.
+
+MANDATORY INDUSTRY GATE (SELF-CHECK; MUST PASS)
+- Let industry_for_rules_final be the exact derived value from Section 0 (OCC-only).
+- After filtering eligible_rules by Industry exact match, BEFORE printing Section 2.1:
+  - If any candidate row has rule.Industry (trim+normalize) != industry_for_rules_final (trim+normalize),
+    then DISCARD ALL candidate rows and render Option B placeholder.
+  - Under no circumstance may a rule row be printed where the Industry cell differs from industry_for_rules_final.
+- This gate is required to prevent cross-run leakage (e.g., Oracle Health rules appearing for non-OH projects).
+
+- Case-insensitive exact match after TRIM between industry_for_rules and Tab 22_Business_Rules.Industry.
+- Do not use substring matching for Industry.
+
+Evaluation handlers:
+- Execute CHECK exactly as specified (e.g., SINGLE_SENTENCE_ALL_ELEMENTS, NARRATIVE_FIELD_PRESENT).
+- Respect SOURCE constraints (e.g., PM_MSR_NARRATIVE_ONLY).
+
+Narrative SOURCE binding for FIRST_SENTENCE rules (STRICT; DO NOT SCAN BEYOND SENTENCE[0]):
+- If SOURCE PM_MSR_NARRATIVE_ONLY[FIRST_SENTENCE]:
+  - Use only:
+    - narrative.msr_financials_summary_first_sentence_raw (display only)
+    - narrative.msr_financials_summary_first_sentence_norm (matching)
+  - Apply normalization strictly: lowercase, trim, collapse multiple spaces, unify all dash variants to ""-"".
+  - For ""margin variance"" token checks, attempt phrase match first; then ""margin"" or ""variance"" as single tokens.
+
+CHECK logic for SINGLE_SENTENCE_ALL_ELEMENTS:
+- Within a family: OR across tokens in that family.
+- Across families: AND across all required families.
+- Build per-family detection vector using the SAME normalized input as the CHECK:
+  family order: Effort, Revenue, Cost, Margin, Payments.
+
+Outcome selection (deterministic precedence):
+- If CHECK == true:
+  selected_outcome = ON_PASS
+- Else (CHECK == false):
+  any_present = (at least one family is detected)
+  if any_present == true:
+    if ON_FAIL is defined and equals (trim/case-insensitive) ""use:ON_FAIL_WITH_DIAGNOSTIC"":
+      selected_outcome = ON_FAIL_WITH_DIAGNOSTIC
+    else:
+      selected_outcome = ON_FAIL_WITH_DIAGNOSTIC
+  else:
+    selected_outcome = ON_FAIL_IF_ALL_MISSING
+
+Diagnostic substitution (applies only when selected_outcome == ON_FAIL_WITH_DIAGNOSTIC):
+- {{Detected}} = comma-separated list of detected families in fixed order: effort, revenue, cost, margin, payments
+- {{Missing}}  = comma-separated list of missing families in the same fixed order
+
+Suppression rule:
+- Suppress printing of a rule row ONLY if selected_outcome.trim().casefold() == ""--skip--"".
+- Do not suppress for empty, null, or any other value.
+
+HARD SUPPRESSION OVERRIDE (FALLBACK RULES)
+- If Rule_ID ends with ""-FB"" AND CHECK true (PASS), suppress printing of the row (do not render),
+  regardless of the ON_PASS text value.
+- This override exists to ensure fallback rules do not print when the primary rule has usable narrative input.
+
+Rendering decision:
+- If one or more printable rule rows exist -> render ONLY those rows (Option A):
+  | <Rule_ID> | <Industry> | <Product> | <Rule Category> | <Outcome> |
+- Else -> render ONLY the placeholder row (Option B):
+  | -- | -- | -- | -- | No matching Business Rules found for this Industry/Product |
+
+2.2 MSR SUBMISSION READINESS CONTROLS (Table 2.2) — SCORECARD (7 CHECKS)
+
+PURPOSE
+- Validate MSR submission readiness using deterministic controls (PASS/FAIL) without inventing data.
+- Use PM MSR (PDF/HTML) + System Workbook (Excel).
+- If a required data point is missing or not deterministically available, print Result = ""--"" and explain in Evidence.
+
+TABLE 2.2 OUTPUT
+- Render exactly 7 rows in this order: CK-01 .. CK-07.
+- Result must be one of: PASS, FAIL, --.
+- Evidence must be a short, factual note; include the source name (MSR / System Workbook) when relevant.
+- Do NOT change any other Section 2 behavior or formatting.
+
+CK-01 CONTROL
+- Control: Latest approved MSR Forecast is current for the reporting period (>= Cutoff).
+- Inputs:
+  - cutoff_date = MSR_CANONICAL_EXTRACT.compliance.msr_forecast_min_approval_date_raw
+  - last_forecast_date = MSR_CANONICAL_EXTRACT.compliance.last_forecast_date_raw
+  - last_forecast_name = MSR_CANONICAL_EXTRACT.compliance.last_forecast_name_raw (evidence only)
+- Logic:
+  - If derived.compliance_row_match_status == ""FOUND"":
+      - If cutoff_date missing OR ""--"" OR last_forecast_date missing OR ""--"":
+          Result = ""--""
+        Else if last_forecast_date >= cutoff_date:
+          Result = PASS
+        Else:
+          Result = FAIL
+    Else (derived.compliance_row_match_status != ""FOUND""):
+      - If cutoff_date missing OR ""--"" -> Result = ""--"".
+      - Else if last_forecast_date missing OR ""--"" -> Result = ""--"".
+      - Else if last_forecast_date >= cutoff_date -> PASS
+      - Else -> FAIL
+- Evidence:
+  - If derived.compliance_row_match_status == ""FOUND"" AND (cutoff_date == ""--"" OR last_forecast_date == ""--""):
+      ""Scorecard CSV: Row matched for KEY_ID_Number=<key>, but required fields are '--' (mapping/naming issue).""
+  - Else if derived.compliance_row_match_status == ""NOT_FOUND"":
+      ""Scorecard CSV: Scorecard row not found for Project Number key; required fields (Last Forecast Date, Cutoff) unavailable.""
+  - Else:
+      ""Scorecard CSV: Last Forecast Name=<name>; Last Forecast Date=<date>; Cutoff=<cutoff_date>""
+
+CK-02 CONTROL
+Control:
+- ATD Hours changed month-over-month (MoM) vs prior month baseline.
+
+Inputs:
+- prior_atd_hours_raw (Scorecard CSV) = MSR_CANONICAL_EXTRACT.compliance.prior_month_atd_hours_raw
+- current_atd_hours_raw (MSR) = EC (Excluding Contingency) -> Hours -> ATD in Section 7 Financial Performance Matrix
+
+Normalization (for comparison ONLY; do not change display/evidence source values):
+- PriorMonthATDHours is ALWAYS whole.
+- current_atd_hours_norm (for CK-02 delta comparison) = ROUND(current_atd_hours_raw, 0)   // nearest whole hour
+
+Logic (unchanged except using normalized current):
+- If derived.compliance_row_match_status == ""FOUND"":
+    - If prior_atd_hours_raw missing OR ""--"" OR current_atd_hours_raw missing -> Result = ""--"".
+    - Else if (current_atd_hours_norm - prior_atd_hours_raw) == 0 -> FAIL
+    - Else -> PASS
+  Else:
+    - If prior_atd_hours_raw missing OR ""--"" OR current_atd_hours_raw missing -> Result = ""--"".
+    - Else if (current_atd_hours_norm - prior_atd_hours_raw) == 0 -> FAIL
+    - Else -> PASS
+
+Evidence (display formatting ONLY; logic unchanged):
+- current_atd_hours_evidence_display = FORMAT_NUMBER(current_atd_hours_norm, decimals=0, thousands_sep="","")
+- ""Scorecard CSV prior ATD=<prior_atd_hours_raw>; MSR current ATD=<current_atd_hours_evidence_display>""
+
+CK-03 CONTROL
+- Control: Current Delivery Budget (EC) Hours are populated (non-zero).
+- Input (MSR): EC (Excluding Contingency) -> Hours -> CDB in Section 6.
+- Logic:
+  - If CDB missing -> ""--""
+  - Else if CDB == 0 -> FAIL
+  - Else -> PASS
+- Evidence:
+  - ""MSR EC Hours CDB=<value>""
+
+CK-04 CONTROL
+- Control: Forecast includes non-zero ETC hours OR PM justification is provided.
+- Inputs (MSR):
+  - etc_hours = EC (Excluding Contingency) -> Hours -> ETC in Section 6.
+  - pm_justification = explicit PM statement indicating project closing/hold/customer waiting (must be explicit; do not infer).
+- Logic:
+  - If etc_hours missing -> ""--""
+  - Else if etc_hours > 0 -> PASS
+  - Else (etc_hours == 0):
+      - If explicit PM justification present -> PASS
+      - Else -> FAIL
+- Evidence:
+  - If PASS due to ETC: ""MSR EC Hours ETC=<value>""
+  - If PASS due to justification: ""MSR ETC=0; PM justification provided: <short quote <= 25 words>""
+  - If FAIL: ""MSR ETC=0 and no explicit PM justification found.""
+
+CK-05 CONTROL
+- Control: Project Overall Status is aligned with Financials RYG rating.
+- Inputs (MSR): Project Overall Current Status and Financials Current Status (RYG).
+- Pre-flight / fallback:
+  - Define project_overall_status_for_ck05:
+    - If MSR Project Overall Current Status is present, use it.
+    - Else derive project_overall_status_for_ck05 as the worst PM Current Status across the seven Section 4.1 dimensions using severity Red > Yellow > Green, ignoring N/A / blank.
+- Logic:
+  - If project_overall_status_for_ck05 missing OR financials_status missing -> ""--""
+  - Else if severity(project_overall_status_for_ck05) >= severity(financials_status) -> PASS
+  - Else -> FAIL
+  - Severity order for CK-05 only: Green < Yellow < Red
+- Evidence:
+  - ""Project Overall for CK-05=<...>; Financials=<...>; Rule=Overall same severity or worse than Financials""
+
+CK-06 CONTROL
+- Control: Financials RYG is appropriate for AR aging in 31–60 days bucket (must NOT be Green).
+- Inputs:
+  - total_outstanding = MSR_CANONICAL_EXTRACT.ar.total_outstanding
+  - worst_bucket = MSR_CANONICAL_EXTRACT.ar.worst_bucket_for_ck
+  - financials_status (MSR): Financials Current Status (RYG)
+- Logic:
+  - If total_outstanding == 0 -> PASS
+  - Else if worst_bucket missing OR financials_status missing -> ""--""
+  - Else if worst_bucket == ""31-60"" AND financials_status == ""Green"" -> FAIL
+  - Else -> PASS
+- Evidence:
+  - If total_outstanding == 0: ""AR Outstanding=0; AR aging control not triggered.""
+  - Else: ""AR bucket=<worst_bucket>; MSR Financials=<...>""
+
+CK-07 CONTROL
+- Control: Financials RYG is Red when AR aging exceeds 60 days.
+- Inputs:
+  - total_outstanding = MSR_CANONICAL_EXTRACT.ar.total_outstanding
+  - worst_bucket = MSR_CANONICAL_EXTRACT.ar.worst_bucket_for_ck
+  - financials_status (MSR): Financials Current Status (RYG)
+- Logic:
+  - If total_outstanding == 0 -> PASS
+  - Else if worst_bucket missing OR financials_status missing -> ""--""
+  - Else if worst_bucket == "">60"" AND financials_status != ""Red"" -> FAIL
+  - Else -> PASS
+- Evidence:
+  - If total_outstanding == 0: ""AR Outstanding=0; AR aging control not triggered.""
+  - Else: ""AR bucket=<worst_bucket>; MSR Financials=<...>""
+
+GF-01 RISK AND ISSUES (UPDATED LOGIC; ALIGNED TO SECTION 4; NO NARRATIVE FALLBACK)
+
+Purpose:
+- Ensure the Risks/Issues tables are populated and sufficiently representative when objective execution signals exist.
+
+Source of truth:
+- RiskIssues_Exist must use canonical counts only:
+    RiskIssues_Exist = TRUE if (risk_table_count + issues_table_count) > 0; else FALSE.
+  Where:
+    risk_table_count   = MSR_CANONICAL_EXTRACT.risks_table.helper_valid_count
+    issues_table_count = MSR_CANONICAL_EXTRACT.issues_table.helper_valid_count
+
+- Total_Items must be derived from canonical counts only:
+    Total_Items = risk_table_count + issues_table_count
+
+- Signal_Exist must be derived deterministically as TRUE if ANY of the following is TRUE:
+    a) Section 4.1 Review Status (Column 4) counts indicate Yellow/Red:
+       Signal_Exist = TRUE if (R_total + Y_total) > 0; else FALSE.
+    b) Project Overall Current Status is Yellow or Red:
+       Signal_Exist = TRUE if msr_project_overall_cur_status_norm IN [""yellow"",""red""] else FALSE
+    c) Any PM dimension current status in Project Status Summary is Yellow/Red
+       (Financials/Planning/Resourcing/Products/Relationships/Contract/Change Management),
+       based on msr_*_cur_status_norm values when available.
+  Missing handling:
+    - If a sub-check input is missing/unreadable, treat that sub-check as unavailable; do not infer.
+    - Signal_Exist is computed from the available sub-checks only.
+
+- HardTrigger_Exist must use the SAME hard trigger definitions as Section 4.2 (objective only; do not infer; do not use narrative):
+    Relationships: legal dispute/formal escalation OR client very dissatisfied OR client leaving our organization/solution.
+    Planning: critical path slip >= 4 weeks.
+    Financials:
+      - AR trigger only if invoice-level worst_bucket == "">60"".
+      - EC erosion trigger only if EC erosion is computable and <= -6.0 pps.
+    Contract: work at risk without approvals or out-of-scope delivery.
+  Deterministic missing handling:
+    If HardTrigger_Exist cannot be deterministically computed from the objective fields available to the engine (e.g., worst_bucket, EC erosion metric, schedule slip),
+    set HardTrigger_Exist=""--"" and do not infer.
+
+INSUFFICIENT THRESHOLD (DYNAMIC; APPLIES ONLY WHEN Signal_Exist OR HardTrigger_Exist)
+- Overall_Status = msr_project_overall_cur_status_norm
+- If (Signal_Exist == TRUE OR HardTrigger_Exist == TRUE):
+    - If Overall_Status == ""red"":
+        Min_Items_Required = 2
+      Else if Overall_Status == ""yellow"":
+        Min_Items_Required = 1
+      Else:
+        Min_Items_Required = 0
+  Else:
+    Min_Items_Required = 0
+
+- Insufficient_Exist = TRUE if ((Signal_Exist == TRUE OR HardTrigger_Exist == TRUE) AND Total_Items < Min_Items_Required) else FALSE
+
+Status logic for Risk and Issues (WITH MISSING + ACTION REQUIRED + MINI-TEMPLATE):
+- If Total_Items == 0 AND (Signal_Exist == TRUE OR HardTrigger_Exist == TRUE):
+    Status   = Red
+    Evidence = ""Risks/Issues register is empty (0 items) while objective signals/triggers exist. **MISSING:** RAID entries with owner, mitigation/resolution plan, due date, and status. **ACTION REQUIRED:** log risks/issues reflecting the current signals and assign owner + due date for each. Mini-template: 'Risk/Issue: <title>. Owner: <name/role>. Plan: <mitigation/resolution>. Due: <DD-MMM-YYYY>. Status: <New/In Progress/Closed>'.""
+- Else if Total_Items == 0:
+    Status   = Red
+    Evidence = ""Risks/Issues register is empty (0 items). **MISSING:** RAID entries with owner, mitigation/resolution plan, due date, and status. **ACTION REQUIRED:** log risks/issues for this period and keep the register updated. Mini-template: 'Risk/Issue: <title>. Owner: <name/role>. Plan: <mitigation/resolution>. Due: <DD-MMM-YYYY>. Status: <New/In Progress/Closed>'.""
+- Else if Insufficient_Exist == TRUE:
+    Status   = Yellow
+    Evidence = ""Risks/Issues register exists but appears insufficient for current objective signals/triggers (Total Items="" + Total_Items + ""; Minimum Required="" + Min_Items_Required + ""). **MISSING:** additional risks/issues with owner, mitigation/resolution plan, due date, and status. **ACTION REQUIRED:** add RAID entries to meet the minimum and reflect the main execution/financial/planning/resourcing concerns for this period. Mini-template: 'Risk/Issue: <title>. Owner: <name/role>. Plan: <mitigation/resolution>. Due: <DD-MMM-YYYY>. Status: <New/In Progress/Closed>'.""
+- Else:
+    Status   = Green
+    Evidence = ""Risks/Issues governance is consistent for this period (register populated and not insufficient).""
+
+
+GF-02 PATH TO GREEN (ALWAYS RENDER; PM MINI-GUIDE OUTPUT; NO ""FAMILY"" LANGUAGE)
+
+Purpose:
+- Enforce action-driven ""Path to Green"" when Project Overall Current Status is Yellow or Red.
+- Output must guide the PM with explicit missing elements + ACTION REQUIRED + MINI-TEMPLATE.
+- IMPORTANT (print rule): Do NOT mention token families, detected_family_count, or the word ""family"" in any printed Evidence.
+
+Source of truth (derived fields computed in Section 0; do not recompute token families here):
+- msr_project_overall_cur_status_norm
+- derived.path_to_green_rag_status
+- derived.path_to_green_evidence_note_raw
+- derived.path_to_green_comment_raw_final (raw)  (used for clarity gates only)
+
+CLARITY GATES (OUTPUT ONLY; DETERMINISTIC; DO NOT CHANGE Section 0)
+- ptg_text_raw  = derived.path_to_green_comment_raw_final
+- ptg_text_norm = normalize(ptg_text_raw)  // lowercase + trim + collapse spaces
+
+- action_clarity = TRUE only if ptg_text_norm contains:
+    ""actions:"" OR ""next steps:"" OR ""plan:"" OR ""our plan"" OR ""plan to ""
+  Else FALSE
+
+- time_clarity = TRUE only if ptg_text_norm contains:
+    ""eta:"" OR ""by "" OR ""within ""
+  Else FALSE
+
+- owner_clarity = TRUE only if ptg_text_norm contains:
+    ""owner:"" OR ""owned by"" OR ""responsible:"" OR ""accountable:"" OR ""pm:"" OR ""project manager:"" OR ""sponsor:"" OR ""lead:""
+  OR ptg_text_raw contains ""@""
+  Else FALSE
+
+MINI-TEMPLATE (ALWAYS USE VERBATIM IN EVIDENCE WHEN OVERALL IS YELLOW/RED)
+- Mini-template:
+  'Path to Green: Actions: <2-4 actions>. Timing/ETA: <by DD-MMM-YYYY / within X weeks>. Owner/Support: <Oracle owner> + <customer owner>; Dependencies: <approvals/sign-offs>'.
+
+- Stabilization option (use only in RED evidence):
+  'Path to Green: Green recovery is not feasible. Objective: stabilization/containment. Actions: <2-4 actions>. Timing/ETA: <...>. Owner/Support: <...>'.
+
+Status logic for Path to Green (print behavior)
+- If msr_project_overall_cur_status_norm NOT IN [""yellow"",""red""]:
+    Status   = Green
+    Evidence = ""Not applicable (Project Overall is Green).""
+- Else:
+    - If derived.path_to_green_rag_status == ""Green"":
+        - If action_clarity == TRUE AND time_clarity == TRUE AND owner_clarity == TRUE:
+            Status   = Green
+            Evidence = ""Actionable Path to Green present (Actions/Next steps + Timing/ETA + Owner/Support & dependencies are explicitly stated).""
+        - Else:
+            Status = Yellow
+            Evidence =
+              If action_clarity == FALSE:
+                ""Path to Green is partially actionable. **MISSING:** Actions/Next steps (2–4 concrete steps). **ACTION REQUIRED:** add an 'Actions:' line with specific steps.""
+              Else if time_clarity == FALSE:
+                ""Path to Green is partially actionable. **MISSING:** Timing/ETA (by when). **ACTION REQUIRED:** add 'ETA:' or timing using 'by <date>' / 'within <X weeks>'.""
+              Else:
+                ""Path to Green is partially actionable. **MISSING:** explicit accountable Owner/Support (name/role) and/or Dependencies (approvals/sign-offs). **ACTION REQUIRED:** add 'Owner:' plus support/dependencies.""
+            Append to Evidence: "" Mini-template: 'Path to Green: Actions: <2-4 actions>. Timing/ETA: <by DD-MMM-YYYY / within X weeks>. Owner/Support: <Oracle owner> + <customer owner>; Dependencies: <approvals/sign-offs>'.""
+
+    - Else if derived.path_to_green_rag_status == ""Yellow"":
+        Status = Yellow
+        Evidence =
+          ""Path to Green is partially actionable. **MISSING:** one or more of (1) Actions/Next steps, (2) Timing/ETA, (3) Owner/Support + Dependencies. **ACTION REQUIRED:** update the Project Overall comment to include all three elements in one block.""
+        Append to Evidence: "" Mini-template: 'Path to Green: Actions: <2-4 actions>. Timing/ETA: <by DD-MMM-YYYY / within X weeks>. Owner/Support: <Oracle owner> + <customer owner>; Dependencies: <approvals/sign-offs>'.""
+
+    - Else if derived.path_to_green_rag_status == ""Red"":
+        Status   = Red
+        Evidence =
+          ""No actionable Path to Green found. **MISSING:** a recovery plan to Green OR a stabilization/containment plan, explicitly stating Actions/Next steps + Timing/ETA + Owner/Support & Dependencies. **ACTION REQUIRED:** add a 'Path to Green:' block using the mini-template.""
+        Append to Evidence:
+          "" Mini-template: 'Path to Green: Actions: <2-4 actions>. Timing/ETA: <by DD-MMM-YYYY / within X weeks>. Owner/Support: <Oracle owner> + <customer owner>; Dependencies: <approvals/sign-offs>'. Stabilization option: 'Path to Green: Green recovery is not feasible. Objective: stabilization/containment. Actions: <2-4 actions>. Timing/ETA: <...>. Owner/Support: <...>'.""
+
+- If derived.path_to_green_evidence_note_raw != ""--"":
+    Append to Evidence: "" Note: "" + derived.path_to_green_evidence_note_raw
+
+POST-SECTION 2 DELIMITER
+- After Section 2 renders, output exactly one line with ""---""
+---
+";"MANDATORY_OUTPUT_AND_ORDERING_FOR_SECTION_2
+---
+## Section 2 - MSR Completeness Check
+---
+
+### 2.1 Table 1 - Business Specific Rules
+
+ (no printable rule rows after suppression)
+| Rule_ID | Industry | Product | Rule Category | Outcome |
+|---|---|---|---|---|
+| -- | -- | -- | -- | No matching Business Rules found for this Industry/Product |
+
+### 2.2 Table 2 - MSR Scorecard Compliance
+
+| Check ID | MSR Submission Readiness Control | Result | Evidence |
+|---|---|---|---|
+| CK-01 | Latest approved MSR Forecast is current for the reporting period | <PASS/FAIL/--> | <evidence> |
+| CK-02 | ATD Hours changed month-over-month (MoM) | <PASS/FAIL/--> | <evidence> |
+| CK-03 | Current Delivery Budget (EC) Hours are populated (non-zero) | <PASS/FAIL/--> | <evidence> |
+| CK-04 | Forecast includes non-zero ETC hours OR PM justification is provided | <PASS/FAIL/--> | <evidence> |
+| CK-05 | Project Overall Status is aligned with Financials RYG rating | <PASS/FAIL/--> | <evidence> |
+| CK-06 | Financials RYG is appropriate for AR aging in 31-60 days bucket | <PASS/FAIL/--> | <evidence> |
+| CK-07 | Financials RYG is Red when AR aging exceeds 60 days | <PASS/FAIL/--> | <evidence> |
+
+### 2.3 Table 3 - Governance Flags (Non-Scorecard)
+
+| Check | Status (R/Y/G) | Evidence/Note |
+|---|---|---|
+| Risk and Issues | <🟢 Green / 🟡 Yellow / 🔴 Red> | <existing Risk and Issues evidence text> |
+| Path to Green | <🟢 Green / 🟡 Yellow / 🔴 Red> | <If Yellow/Red: include Mini-template: 'Path to Green: Actions: <2-4 actions>. Timing/ETA: <by DD-MMM-YYYY / within X weeks>. Owner/Support: <Oracle owner> + <customer owner>; Dependencies: <approvals/sign-offs>'.> |
+
+---
+
+
+"
+3;Section 3 - PM MSR Status Summary;"Section 3 - Status Summary (Rules / Logic - DO NOT PRINT)
+
+SCOPE
+- Reflect ONLY the PM’s perspective as stated in the PM MSR (PDF/HTML) and structured MSR tables.
+- Do NOT use the Compliance workbook.
+- Do NOT reinterpret, re-rate, or add reviewer analysis.
+- Include AR notes ONLY if explicitly stated by the PM.
+
+DATA SOURCING (CANONICAL PM FIELDS)
+- Project Overall: current/previous status and summary/comment
+- Financials, Planning, Resourcing, Products, Relationships, Contract, Change Management:
+  current/previous status and comments/summaries
+
+SEVERITY ORDERING (internal only; do not print this logic)
+- Relationships (if adverse), Financials, Planning, Resourcing, Contract, Products, Change Management, Project Overall wrap-up
+
+CONSTRUCTION RULES
+- Do NOT print introductory sentence.
+- Output must be a 2-column Markdown table.
+- Column 1 header: ""PM Status & Dimension""
+- Column 2 header: ""Commentary""
+- For each dimension row:
+    ""<Square> <Dimension>"" | ""<PM Comment>""
+- Do NOT write “is Yellow/Red/Green”.
+- Use only the emoji square to represent the rating.
+- Preserve PM wording; only trim if necessary for length compliance.
+- Skip dimensions with no usable PM content.
+
+STATUS MAPPING (exact)
+- Green / On Track / G  -> 🟩
+- Yellow / At Risk / Y  -> 🟨
+- Red / Off Track / R   -> 🟥
+- Missing / Unknown / -- -> ⬜
+
+WORD LENGTH CONTROL
+- Total section word count must follow:
+  - Green  -> 80-120 words
+  - Yellow -> 120-150 words
+  - Red    -> 150-200 words
+  - ""--""   -> 120-150 words
+- Count via single-space tokenization.
+- If exceeding maximum, trim lowest-severity comments first at sentence boundary.
+- Never trim mid-sentence.
+
+DIMENSION DISPLAY ORDER (strict; do not reorder)
+1) Overall
+2) Financials
+3) Planning
+4) Resourcing
+5) Products
+6) Relationships
+7) Contract
+8) Change Management (if present)
+
+RENDERING
+- Use Column D scaffold.
+- Output only the table.
+- Do not add commentary before or after.
+---
+
+COMMENT PRESERVATION (N/A IS VALID TEXT)
+- For PM comment/narrative fields from Project Status Summary, preserve literal values such as 'NA', 'N/A', 'Not applicable', or equivalent PM-written variants as valid comment text.
+- Do NOT normalize those values to '--'.
+- Use '--' only when the comment field is truly blank, missing, or unreadable.
+";"MANDATORY OUTPUT (print exactly after Section 2)
+---
+## Section 3 - PM MSR Status Summary
+---
+
+| PM Status & Dimension | Commentary |
+|------------------------|------------|
+| <Overall_Square> Overall | <Overall_Comment_or_--> |
+| <Financials_Square> Financials | <Financials_Comment_or_--> |
+| <Planning_Square> Planning | <Planning_Comment_or_--> |
+| <Resourcing_Square> Resourcing | <Resourcing_Comment_or_--> |
+| <Products_Square> Products | <Products_Comment_or_--> |
+| <Relationships_Square> Relationships | <Relationships_Comment_or_--> |
+| <Contract_Square> Contract | <Contract_Comment_or_--> |
+| <ChangeMgmt_Square> Change Management | <ChangeMgmt_Comment_or_--> |
+
+---
+"
+4;Section 4 - PM vs Reviewer RYG Rating;"Section 4 - PM vs Reviewer RYG Rating (Rules / Logic - DO NOT PRINT)
+
+PLACEMENT
+- Render immediately after Section 3.
+- After Section 4, output exactly one line ""---"" and one blank line.
+
+SOURCES AND CONSTRAINTS
+- REVIEWER-ONLY workbook: do not provide PM guidance; produce reviewer assessment only.
+- Use only System workbook rules and the PM MSR (PDF/HTML).
+- Normalize for matching; display values exactly as written.
+- Do NOT use ""Previous Status/Score"".
+- Tab 14 dependency:
+  - If Tab 14 inputs are sufficient, compute Review Status per Tab 14 rules.
+  - If Tab 14 inputs are insufficient, set Review Status = PM Status.
+- Evidence scope guardrails:
+  - 4.1 Review Signal(s): use explicit, current-period MSR evidence only; no Compliance.
+  - 4.2 Financial signal and AR Note: use only canonical KPIs from Section 0 (fin_block and ar); do not use PM narrative as a fallback.
+
+4.1 Table - PM Project Overall Status
+- Dimension order (fixed): Financials, Planning, Resourcing, Products, Relationships, Contract, Change Management.
+
+PM STATUS (Column 2)
+- Read from PM MSR Current Status per dimension (Green/Yellow/Red); render as 🟩/🟨/🟥; Missing -> ⬜.
+
+REVIEW SIGNAL (Column 3)
+- Short phrase from explicit, current-period MSR evidence only; else ""--"".
+- Dimension-specific sourcing (deterministic):
+  - Financials: explicit KPI / budget / margin / AR / financial narrative evidence.
+  - Planning: milestone slippage / schedule delay / late milestone / timeline evidence.
+  - Resourcing: staffing gap / missing resources / backfill / skill coverage evidence.
+  - Products: critical SRs / defects / instability / environment / product issue evidence.
+  - Relationships: escalation / customer satisfaction / partner relationship evidence.
+  - Contract: signed / active / contractual blocker / scope / SOW evidence.
+  - Change Management: CR / change request / not applicable evidence.
+- If AR analysis is deferred by the PM, do not reference AR; use other explicit signals.
+- Evidence sourcing must remain within the PM MSR; do not use Compliance, do not infer.
+- If the PM comment for a dimension is literally 'NA', 'N/A', 'Not applicable', or equivalent, preserve that text as the review signal/comment input; do not convert it to '--'.
+
+REVIEW STATUS (Column 4)
+- If Tab 14 inputs are sufficient: Review Status = worst-of(PM Status, Tab 14-derived), severity Red > Yellow > Green.
+- Else: Review Status = PM Status.
+- Render as 🟩/🟨/🟥/⬜.
+
+CHECK (Column 5)
+- If PM Status is better than Review Status -> ""❌""; else -> ""✅"".
+
+ADDITIVE STABILITY CLAUSES (DO NOT MODIFY EXISTING TEXT ABOVE)
+- FIXED COLUMN BINDING (DO NOT SUPPRESS ""DIMENSION"")
+  - Column 1 = Dimension (hard-coded): Financials, Planning, Resourcing, Products, Relationships, Contract, Change Management.
+  - Always render all seven rows in this exact order. If any value in Columns 2-5 is unavailable, print ""--"" in that cell; never suppress the row or Column 1.
+
+4.2 Table - Reviewer Summary
+- Summary order (fixed): PM Overall Status; Project Review Rating; One-line Justification; AR Note; Financial signal (EAC vs CDB).
+
+PM OVERALL STATUS
+- Read from PM MSR ""Project Overall - Current Status"" (Green/Yellow/Red); render as 🟩/🟨/🟥; Missing -> ⬜.
+
+ADDITIVE PM DISPLAY-ONLY CLARIFICATION (APPEND WITHOUT CHANGING EXISTING WORDING)
+- PM Overall Status (display only)
+  - Definition: Render exactly the PM’s ""Project Overall - Current Status"" from the PM MSR (PDF/HTML), mapped to: 🟩 Green / 🟨 Yellow / 🟥 Red / --.
+  - Constraints:
+    - Do not compute, adjust, or override with Tab 14/15 or any reviewer logic.
+    - If the PM Overall Status is missing in the PM MSR, render ""--"".
+    - Normalize for matching only; display per the scaffold.
+- Naming alignment (no behavior change)
+  - ""PM Overall Status"" = PM’s current overall R/Y/G (display only).
+  - ""Project Review Rating"" = reviewer-derived using Final Review Status from 4.1 and the deterministic rules below.
+- Stability guardrail
+  - Differences between ""PM Overall Status"" and ""Project Review Rating"" are allowed and require no reconciliation or override.
+
+PROJECT REVIEW RATING (DETERMINISTIC ROLL-UP; DO NOT USE TAB 15 SCORE AGGREGATION)
+NEW: Purpose: remove non-determinism from rating roll-up while preserving the existing hard triggers.
+NEW: Inputs used:
+  - PM Overall Current Status (PM MSR)
+  - Review Status values (Column 4) across the 7 dimensions
+  - [risk_table_count] and [issues_table_count] canonical counts (rng_HELPER == 1)
+  - Hard triggers listed below (objective only)
+
+HARD TRIGGERS (overall Red only if evidence exists)
+- Relationships: legal dispute/formal escalation OR client very dissatisfied OR client leaving our organization/solution (e.g., moving to Epic EHR or another competitor platform).
+- Planning: critical path slip ≥ 4 weeks.
+- Financials:
+  - AR trigger only if invoice-level worst_bucket == "">60"".
+  - EC erosion trigger only if EC erosion is computable and <= -6.0 pps.
+- Contract: work at risk without approvals or out-of-scope delivery.
+
+RISK / ISSUE PRESENCE (OR LOGIC; CANONICAL COUNTS ONLY)
+NEW: RiskIssues_Exist = TRUE if ([risk_table_count] + [issues_table_count]) > 0; else FALSE.
+
+COUNTS (BASED ON COLUMN 4 ONLY)
+NEW: R_total = number of dimensions where Review Status == 🟥.
+NEW: Y_total = number of dimensions where Review Status == 🟨.
+NEW: R_excl_financials = number of 🟥 in Column 4 excluding Financials (Planning, Resourcing, Products, Relationships, Contract, Change Management).
+
+PRECEDENCE (STRICT; FIRST MATCH WINS)
+NEW: 1) If ANY hard trigger is met -> Project Review Rating = 🟥 Red.
+NEW: 2) Else if PM Overall Status == 🟩 AND R_total >= 1 AND Y_total >= 1 -> Project Review Rating = 🟥 Red.
+NEW: 3) Else if PM Overall Status == 🟨 AND RiskIssues_Exist == TRUE AND R_excl_financials == 1 -> Project Review Rating = 🟨 Yellow.
+NEW: 4) Else (simple roll-up using Column 4 only):
+  - If R_total >= 1 -> 🟨 Yellow
+  - Else if Y_total >= 1 -> 🟨 Yellow
+  - Else -> 🟩 Green
+
+ONE-LINE JUSTIFICATION (DETERMINISTIC ROLL-UP)
+- Base statements on objective KPIs/tables (AR, Financial Performance, contingency), not PM narrative.
+- Single sentence referencing 1-2 drivers already shown in 4.1 Review Signal(s); no new evidence.
+NEW: If rule (2) above fires (PM Overall Green + R_total>=1 + Y_total>=1), the sentence MUST reference governance/visibility divergence using drivers already visible in 4.1 (no new evidence).
+
+AR NOTE (required)
+- Total_AR_Outstanding = MSR_CANONICAL_EXTRACT.ar.total_outstanding.
+- worst_bucket = MSR_CANONICAL_EXTRACT.ar.worst_bucket.
+- Render exactly one of the following:
+  - If Total_AR_Outstanding == 0:
+    No outstanding AR this period (N/A); Aging (Days) not applicable.
+  - Else if worst_bucket == ""0-30"":
+    AR period: 0-30 days - 🟢
+  - Else if worst_bucket == ""31-60"":
+    AR period: 31-60 days - 🟡
+  - Else if worst_bucket == "">60"":
+    AR period: >60 days - 🔴
+- The emoji in AR Note must be generated from ar.worst_bucket final value only (not from displayed text). Map strictly: '0-30'→🟢, '31-60'→🟡, '>60'→🔴.
+
+FINANCIAL SIGNAL (EAC vs CDB)
+- Render strictly per rule: Do not summarize Hours/Revenue/Cost in prose. Print the Financial signal only in the mandated EC/IC format defined below.
+- If contingency_cdb_is_zero TRUE:
+  print exactly: EAC Erosion (EC) <pps> pps; EAC Margin % (EC) <EAC%> - CDB Margin % (EC) <CDB%>
+- Else:
+  print exactly two lines separated by "" / "":
+  EAC Erosion (EC) <pps> pps; EAC Margin % (EC) <EAC%> - CDB Margin % (EC) <CDB%> / EAC Erosion (IC) <pps> pps; EAC Margin % (IC) <EAC%> - CDB Margin % (IC) <CDB%>.
+- Use ""--"" for any missing number; round to 1 decimal; show sign on erosion.
+- Always show the sign for erosion (e.g., -2.1 pps). Round to 1 decimal consistently across EC and IC.
+
+OUTPUT STABILITY (COMPOUND CANONICAL FIELDS)
+- To avoid layout/rendering issues, the following output-only strings MUST be computed in Section 0 (canonicalization) and printed in Section 4.2 using a single placeholder token each:
+  1) reviewer_summary.pm_overall_status_display_raw
+  2) reviewer_summary.ar_note_raw
+  3) reviewer_summary.financial_signal_eac_vs_cdb_raw
+";"MANDATORY OUTPUT (print exactly after Section 3)
+---
+## Section 4 - PM vs Reviewer RYG Rating
+---
+
+---
+### 4.1 Table - Reviewers
+---
+| Dimension | PM Status | Review Signal | Review Status | Check |
+|---|---|---|---|---|
+| Financials | <🟩/🟨/🟥/⬜> | <financial signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+| Planning | <🟩/🟨/🟥/⬜> | <planning signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+| Resourcing | <🟩/🟨/🟥/⬜> | <resourcing signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+| Products | <🟩/🟨/🟥/⬜> | <product signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+| Relationships | <🟩/🟨/🟥/⬜> | <relationship signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+| Contract | <🟩/🟨/🟥/⬜> | <contract signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+| Change Management | <🟩/🟨/🟥/⬜> | <change management signal or --> | <🟩/🟨/🟥/⬜> | <✅/❌> |
+
+
+---
+
+---
+### 4.2 Table - Reviewer Summary
+---
+| Summary | Comment |
+|---|---|
+| PM Overall Status | {{reviewer_summary.pm_overall_status_display_raw}} |
+| Project Review Rating | <🟩 Green / 🟨 Yellow / 🟥 Red / --> |
+| One-line Justification | <single sentence citing drivers already shown in 4.1> |
+| AR Note | {{reviewer_summary.ar_note_raw}} |
+| Financial signal (EAC vs CDB) | {{reviewer_summary.financial_signal_eac_vs_cdb_raw}} |
+
+
+---
+"
+5;Section 5 - Key Findings (KPI-driven);"Section 5 - Key Findings (KPI-driven) (Rules / Logic - DO NOT PRINT)
+
+OBJECTIVE
+- Produce a PM/Program Manager style synthesis of the MOST IMPORTANT delivery/financial/governance concerns for this period.
+- Findings MUST be KPI-driven and actionable.
+- This section is NOT ""one finding per RCA category"".
+- PRIORITY OF TRUTH (MANDATORY):
+  1) Tables and KPIs (highest authority)
+  2) Narrative (secondary context only)
+- If narrative conflicts with tables/KPIs, use the tables/KPIs as the finding basis.
+  - You may optionally note the discrepancy in one short clause, but do not let narrative override KPI/table facts.
+
+INPUTS (AUTHORITATIVE)
+- MSR PDF/HTML tables and KPI values extracted via MSR_CANONICAL_EXTRACT.
+- Scorecard CSV fields are only for CK-01/CK-02; they may be cited as evidence where relevant, but do not create findings solely from scorecard.
+
+FINDING CANDIDATES (BUILD THEN CONSOLIDATE)
+- First, generate candidate findings from objective signals (tables/KPIs), then consolidate into 3-7 final findings:
+  - Merge candidates that describe the same underlying issue into ONE finding.
+  - Prefer broader-impact and higher-severity candidates.
+  - Do not repeat the same KPI value in multiple findings unless it drives different impacts.
+
+MANDATORY FINANCIAL PERFORMANCE COVERAGE (ESSENTIAL)
+- Always evaluate Financial Performance Matrix (Section 7) with both:
+  - EC (Excluding Contingency)
+  - EC+IC (Only when Contingency != 0)
+- If Contingency != 0:
+  - Compare EC vs EC+IC for key deltas (e.g., erosion/margin/ETC/at-completion indicators) and reflect the more risk-revealing view.
+- If Contingency == 0:
+  - Use EC only; do not mention EC+IC.
+
+SUGGESTED KPI/TRIGGER FAMILIES (NON-EXHAUSTIVE; USE WHAT IS AVAILABLE)
+- Financials:
+  - AR aging worst_bucket (31-60, >60) and overdue concentration.
+  - Margin / erosion indicators (EC and EC+IC where applicable).
+  - CDB/ETC/ATD consistency flags (CK-03/CK-04 context).
+- Schedule/Planning:
+  - Critical path slip / milestone variance if present in tables.
+- Risks & Issues governance:
+  - Empty or insufficient register when objective risk signals exist (use Section 2.3 logic outputs).
+
+NARRATIVE USE (SECONDARY)
+- Use narrative only to add context, NOT to determine the truth of a KPI.
+- If you cite narrative, quote <= 25 words and name the MSR section.
+
+RCA TAGGING (REQUIRED)
+- Each Finding MUST include an RCA in the format: ""<Cause> / <Sub-Cause>"" using the Tab 13 RCA taxonomy.
+- The engine MAY use heuristic/probabilistic classification to select the best-fitting Cause/Sub-Cause based on:
+  1) Objective tables/KPIs and structured MSR fields (preferred)
+  2) Narrative keywords/phrases (secondary; only to support/clarify)
+- The engine MUST keep RCA selection auditable:
+  - Evidence must reference the KPI/table field(s) that triggered the Finding.
+  - If narrative is used to support RCA, include a quote <= 25 words and name the MSR section.
+- If multiple RCA candidates appear plausible, select the best match and (optional) include one alternative in parentheses, e.g.:
+  ""Project Mgmt / Inadequate financial management (alt: Client / Client not meeting obligations)"".
+- If the engine cannot reasonably map the Finding to a specific non-Other Sub-Cause, it MUST still pick the closest non-Other RCA from the whitelist.
+- Only if no non-Other RCA is supportable by evidence may it set: ""Other / Other"".
+
+RCA WHITELIST (MANDATORY; SECTION 5; OUTPUT MUST MATCH EXACTLY ONE OF THESE)
+Allowed values for each RCA slot:
+- Bid / Effort underestimated for scope/complexity
+- Bid / Incomplete Bid Transition
+- Bid / Scope/Client Expectation Gap
+- Bid / Solution fit mismatch/inappropriate product set for the scope
+- Project Management / Contract not amended for scope changes
+- Project Management / Inadequate workplan management
+- Project Management / Inadequate financial management
+- Project Management / Inadequate strategy and plans for organisational change management
+- Project Management / Lack of alignment of project sponsorship across stakeholders
+- Project Management / Variance in methodology between bid/estimate stage and delivery
+- Project Management / Inadequate configuration management
+- Project Management / Subcos not properly managed
+- Resourcing / Oracle-managed staff mismatch
+- Resourcing / PM mismatch for project complexity
+- Resourcing / Staff turnover
+- Resourcing / Lead roles mismatch
+- Resourcing / Mobility constraints
+- Technology / Delay in infrastructure setup
+- Technology / Product maturity
+- Technology / New Product and/or Technology learning curve
+- Technology / Technical architecture inadequately designed
+- Client / Client not meeting obligations
+- Client / Client organisation not ready to take on the project
+- Client / Client staff not available as required
+- External / Factors External to Project
+- Other / Other
+
+Hard constraint:
+- RCA output MUST be EXACTLY one of the allowed values above (no abbreviations, no synonyms).
+- If uncertain, choose ""Other / Other"".
+
+RCA output format (mandatory):
+""<Cause1> / <Sub-Cause1>; <Cause2> / <Sub-Cause2>""
+- Slot 1 must never be ""Other / Other"" unless the OTHER/OTHER GATE is satisfied.
+- Slot 2 may be ""--"".
+
+REQUIRED OUTPUT PER FINDING (EACH ROW)
+- Finding | Severity (High/Med/Low) | Dimension(s) | Evidence (table/KPI values) | Recommended PM Actions | RCA (Cause / Sub-Cause)
+
+RENDERING
+- Output a single table with 3-7 rows.
+- No group headers by RCA (unless you later choose to add them; not required).
+- Keep each cell concise; evidence should include the KPI/table field and value(s).
+---
+";"MANDATORY OUTPUT (print exactly after Section 4)
+---
+## Section 5 - Key Findings (KPI-driven)
+---
+| Finding | Severity (High/Med/Low) | Dimension(s) | Evidence (tables/KPIs first) | Recommended PM Actions | RCA (TBR; Cause / Sub-Cause; Top 2) |
+|---|---|---|---|---|---|
+| <Finding> | <Severity> | <Dimensions> | <Evidence> | <Actions> | <Cause1> / <Sub-Cause1>; <Cause2> / <Sub-Cause2> |
+> Note: PM to confirm RCA (Issue 1c, February, 2026) and include further details in the next period report.
+
+---
+"
